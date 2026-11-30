@@ -25,6 +25,7 @@ jobs:
             plugins/system-info
             plugins/web-browser
             plugins/messagebox
+            plugins/apps
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-python@v5

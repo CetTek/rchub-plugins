@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App Manager</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Segoe UI", sans-serif;
+      background: #171719;
+      color: #ececef;
+      --panel: #1f1f23;
+      --border: #33333b;
+      --hover: #2a2a30;
+      --accent: #1683f8;
+      --muted: #9c9ca6;
+      --error: #ffaaaa;
+      --motion: 190ms ease-out;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding: 16px; }
+    main { width: min(100%, 680px); margin: auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { font-size: clamp(19px, 5.5vw, 25px); margin: 0; }
+    button, input { font: inherit; }
+    button {
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: inherit;
+      background: var(--panel);
+      cursor: pointer;
+      transition: background var(--motion), transform var(--motion);
+    }
+    button:hover { background: var(--hover); }
+    button:active { transform: scale(.98); }
+    button[aria-disabled="true"] { color: var(--muted); cursor: wait; }
+    :focus-visible { outline: 2px solid #8fc6ff; outline-offset: 2px; }
+    .primary { color: #101521; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .primary:hover { background: #56a5fc; }
+    .danger { color: var(--error); }
+    .danger[data-confirming="true"] { border-color: var(--error); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      position: relative;
+      isolation: isolate;
+      padding: 4px;
+      margin: 16px 0 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .indicator {
+      position: absolute;
+      z-index: -1;
+      inset: 4px auto 4px 4px;
+      width: calc((100% - 8px) / 3);
+      border-radius: 8px;
+      background: var(--accent);
+      transform: translateX(calc(100% * var(--active, 0)));
+      transition: transform var(--motion);
+    }
+    .tabs button { border: 0; padding-inline: 4px; background: transparent; font-size: .9rem; }
+    .tabs button[aria-selected="true"] { color: #101521; font-weight: 600; }
+    .panel { animation: enter var(--motion) both; }
+    .feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; min-height: 36px; }
+    .status { margin: 4px 0; color: var(--muted); font-size: .875rem; }
+    .status.error { color: var(--error); }
+    .retry { font-size: .875rem; }
+
+    input[type="search"], input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      color: inherit;
+    }
+    .switch { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); }
+    .switch input { margin: 0; width: 20px; height: 20px; accent-color: var(--accent); }
+    .list { margin: 8px 0 12px; padding: 0; list-style: none; }
+    .list > li { border-bottom: 1px solid var(--border); }
+    .list > li:first-child { border-top: 1px solid var(--border); }
+    .item { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; transition: grid-template-rows var(--motion), opacity var(--motion); }
+    .item[data-exiting="true"] { grid-template-rows: 0fr; opacity: 0; border-color: transparent; }
+    .item[data-exiting="true"] > .row-body { overflow: hidden; }
+    .item[data-entering="true"] { animation: enter var(--motion) both; }
+    .row-body { min-width: 0; min-height: 0; }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      border: none;
+      border-radius: 0;
+      padding: 8px 4px;
+      text-align: left;
+      background: transparent;
+    }
+    .row:focus-visible { outline-offset: -2px; }
+    .row.static { min-height: 56px; }
+    .initial {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--border);
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .initial > * { grid-area: 1 / 1; }
+    .initial img { width: 30px; height: 30px; opacity: 0; transition: opacity var(--motion); }
+    .initial.loaded { background: transparent; }
+    .initial.loaded span { visibility: hidden; }
+    .initial.loaded img { opacity: 1; }
+    .details { flex: 1; min-width: 0; }
+    .title, .sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sub, .hint, .empty { font-size: .825rem; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .badge { border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px; font-size: .72rem; }
+    #windows .badges { flex-wrap: nowrap; min-height: 22px; }
+    #windows .badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .caret { flex: none; width: 7px; height: 7px; margin: 0 7px; border: solid var(--muted); border-width: 0 1px 1px 0; transform: rotate(45deg); transition: transform var(--motion); }
+    [aria-expanded="true"] .caret { transform: rotate(225deg); }
+    .disclosure { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--motion), opacity var(--motion); }
+    .disclosure[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+    .disclosure > div { min-height: 0; overflow: hidden; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 4px 10px; }
+    .actions button { max-width: 100%; overflow-wrap: anywhere; font-size: .82rem; }
+    .actions button:focus-visible { outline-offset: -2px; }
+    .empty { margin: 14px 4px; }
+    .direct { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 18px; }
+    .direct label { display: block; margin-bottom: 8px; }
+    .launch-line { display: flex; gap: 8px; }
+    .hint { line-height: 1.5; overflow-wrap: anywhere; }
+    @keyframes enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @media (min-width: 520px) {
+      body { padding: 24px; }
+      .row { gap: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      button:active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 data-text="heading"></h1>
+      <button id="refresh" type="button" data-text="refresh"></button>
+    </header>
+
+    <div id="tabs" class="tabs" role="tablist">
+      <span class="indicator" aria-hidden="true"></span>
+      <button type="button" id="tab-open" role="tab" aria-controls="open" data-text="open"></button>
+      <button type="button" id="tab-background" role="tab" aria-controls="background" data-text="background"></button>
+      <button type="button" id="tab-launch" role="tab" aria-controls="launch" data-text="launch"></button>
+    </div>
+
+    <div class="feedback">
+      <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <button id="retry" class="retry" type="button" data-text="retry" hidden></button>
+    </div>
+
+    <section class="panel" id="open" role="tabpanel" aria-labelledby="tab-open" tabindex="0">
+      <ul class="list" id="windows"></ul>
+      <p id="windows-empty" class="empty" data-text="noWindows" hidden></p>
+    </section>
+    <section class="panel" id="background" role="tabpanel" aria-labelledby="tab-background" tabindex="0" hidden>
+      <input id="process-query" type="search" maxlength="256">
+      <label class="switch">
+        <input id="show-system" type="checkbox" role="switch">
+        <span data-text="showSystem"></span>
+      </label>
+      <ul class="list" id="processes"></ul>
+      <p id="processes-empty" class="empty" data-text="noProcesses" hidden></p>
+      <button id="more" type="button" data-text="more" hidden></button>
+    </section>
+    <section class="panel" id="launch" role="tabpanel" aria-labelledby="tab-launch" tabindex="0" hidden>
+      <input id="app-query" type="search" maxlength="256">
+      <p id="app-search-hint" class="empty" data-text="typeToSearch"></p>
+      <ul class="list" id="apps"></ul>
+      <p id="apps-empty" class="empty" data-text="noApps" hidden></p>
+      <form id="direct" class="direct">
+        <label for="target" data-text="target"></label>
+        <div class="launch-line">
+          <input id="target" type="text" maxlength="2048" aria-describedby="hint" autocomplete="off" spellcheck="false">
+          <button id="launch-target" type="submit" class="primary" data-text="launch"></button>
+        </div>
+        <p id="hint" class="hint" data-text="hint"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    'use strict';
+
+    const locale = window.RCHub?.locale === 'tr' ? 'tr' : 'en';
+    const copy = {
+      en: {
+        heading: 'App Manager', sections: 'App Manager sections', refresh: 'Refresh', open: 'Open',
+        background: 'Background', launch: 'Launch', showSystem: 'Show system processes', more: 'Load more',
+        target: 'Exe name or full path', hint: 'For example, charmap.exe or C:\\Windows\\System32\\charmap.exe.',
+        searchProcesses: 'Search processes', searchApps: 'Search installed apps',
+        typeToSearch: 'Type to search installed apps.',
+        loading: 'Loading…', noWindows: 'No open app windows.', noProcesses: 'No matching processes.',
+        noApps: 'No matching installed apps.', bridgeUnavailable: 'The RCHub bridge is unavailable.',
+        retry: 'Retry', foreground: 'Foreground', minimized: 'Minimized', maximized: 'Maximized',
+        protectedBadge: 'Protected', focus: 'Bring to front', minimize: 'Minimize', maximize: 'Maximize',
+        restore: 'Restore', back: 'Send to back', close: 'Close', force: 'Force close',
+        confirmForce: 'Confirm force close', accepted: 'Request accepted by Windows.',
+        closing: 'Closing…', closed: 'Closed.', stillRunningBadge: 'Still running', dismiss: 'Dismiss',
+        stillRunning: 'Still running. The app may have a save prompt or may be running in the system tray.',
+        forceStillRunning: 'The app is still running after Force close.',
+        forcePartial: '{remaining} of {requested} processes are still running.',
+        windowsTruncated: 'The window list is limited.', appsTruncated: 'Search by name to narrow these results.',
+        shortcut: 'Shortcut', packaged: 'Packaged app',
+        invalid_params: 'The request is invalid.', invalid_target: 'Enter an exe name or a full local exe or shortcut path.',
+        not_found: 'The app or process is no longer available.', method_not_found: 'This operation is unavailable.',
+        not_ready: 'App Manager is still starting.', window_gone: 'The window is no longer available.',
+        focus_blocked: 'Windows did not allow the window to come to the front.',
+        access_denied: 'Windows denied access to the target.', protected: 'This process is protected.',
+        launch_failed: 'Windows could not launch the app.',
+        launch_pending: 'Windows is still handling the launch request.',
+        operation_failed: 'The Windows operation failed.', busy: 'Windows is busy. Try again shortly.',
+        response_too_large: 'The response exceeded the size limit.', generic: 'The request failed.'
+      },
+      tr: {
+        heading: 'Uygulama Yöneticisi', sections: 'Uygulama Yöneticisi bölümleri', refresh: 'Yenile', open: 'Açık',
+        background: 'Arka plan', launch: 'Başlat', showSystem: 'Sistem işlemlerini göster', more: 'Daha fazla yükle',
+        target: 'Exe adı veya tam yol', hint: 'Örneğin charmap.exe veya C:\\Windows\\System32\\charmap.exe.',
+        searchProcesses: 'İşlemlerde ara', searchApps: 'Kurulu uygulamalarda ara',
+        typeToSearch: 'Kurulu uygulamaları aramak için yazın.',
+        loading: 'Yükleniyor…', noWindows: 'Açık uygulama penceresi yok.', noProcesses: 'Eşleşen işlem yok.',
+        noApps: 'Eşleşen kurulu uygulama yok.', bridgeUnavailable: 'RCHub köprüsü kullanılamıyor.',
+        retry: 'Tekrar dene', foreground: 'Önde', minimized: 'Küçültüldü', maximized: 'Ekranı kaplıyor',
+        protectedBadge: 'Korumalı', focus: 'Öne getir', minimize: 'Küçült', maximize: 'Ekranı kapla',
+        restore: 'Geri yükle', back: 'Arkaya gönder', close: 'Kapat', force: 'Zorla kapat',
+        confirmForce: 'Zorla kapatmayı onayla', accepted: 'Windows isteği kabul etti.',
+        closing: 'Kapatılıyor…', closed: 'Kapandı.', stillRunningBadge: 'Hâlâ çalışıyor', dismiss: 'Bildirimi kapat',
+        stillRunning: 'Hâlâ çalışıyor. Uygulama kaydetmenizi bekliyor veya sistem tepsisinde çalışıyor olabilir.',
+        forceStillRunning: 'Uygulama zorla kapatma işleminden sonra hâlâ çalışıyor.',
+        forcePartial: '{requested} işlemden {remaining} tanesi hâlâ çalışıyor.',
+        windowsTruncated: 'Pencere listesi sınırlı.', appsTruncated: 'Sonuçları daraltmak için ada göre ara.',
+        shortcut: 'Kısayol', packaged: 'Paketli uygulama',
+        invalid_params: 'İstek geçersiz.', invalid_target: 'Exe adı veya yerel exe ya da kısayolun tam yolunu girin.',
+        not_found: 'Uygulama veya işlem artık bulunamıyor.', method_not_found: 'Bu işlem kullanılamıyor.',
+        not_ready: 'Uygulama Yöneticisi başlatılıyor.', window_gone: 'Pencere artık kullanılamıyor.',
+        focus_blocked: 'Windows pencerenin öne gelmesine izin vermedi.',
+        access_denied: 'Windows hedefe erişimi engelledi.', protected: 'Bu işlem korumalı.',
+        launch_failed: 'Windows uygulamayı başlatamadı.',
+        launch_pending: 'Windows başlatma isteğini işliyor.',
+        operation_failed: 'Windows işlemi başarısız oldu.', busy: 'Windows meşgul. Biraz sonra tekrar deneyin.',
+        response_too_large: 'Yanıt boyut sınırını aştı.', generic: 'İstek başarısız oldu.'
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+    const t = (key, values = {}) => (copy[locale][key] || copy[locale].generic)
+      .replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
+    const number = new Intl.NumberFormat(locale);
+    const memory = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    const processNames = new Intl.Collator(locale, { sensitivity: 'base' });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const refresh = $('refresh');
+    const status = $('status');
+    const retry = $('retry');
+    const names = ['open', 'background', 'launch'];
+    const panels = names.map($);
+    const tabs = names.map(name => $('tab-' + name));
+    const windowRows = createList('windows', makeWindow);
+    const processRows = createList('processes', makeProcess);
+    const appRows = createList('apps', makeApp);
+    const icons = new Map();
+
+    let tab = 0;
+    let iconBusy = false;
+    let expanded = null;
+    let confirming = null;
+    let openLoad = null;
+    let closeOrLaunch = false;
+    let windowClose = null;
+    let processItems = new Map();
+    let nextOffset = null;
+    let sequence = 0;
+    let debounce = 0;
+    let nextDisclosure = 0;
+
+    document.documentElement.lang = locale;
+    document.title = t('heading');
+    $('tabs').setAttribute('aria-label', t('sections'));
+    document.querySelectorAll('[data-text]').forEach(node => setText(node, t(node.dataset.text)));
+    for (const [id, key] of [['process-query', 'searchProcesses'], ['app-query', 'searchApps']]) {
+      $(id).placeholder = t(key);
+      $(id).setAttribute('aria-label', t(key));
+    }
+
+    function setText(node, value) {
+      if (node.textContent !== value) node.textContent = value;
+    }
+
+    function element(tag, className) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      return node;
+    }
+
+    function button(label, className, onClick) {
+      const node = element('button', className);
+      node.type = 'button';
+      setText(node, label);
+      node.addEventListener('click', onClick);
+      return node;
+    }
+
+    function setStatus(message, isError = false, retryAction = null) {
+      if (status.textContent !== message) {
+        setText(status, message);
+        if (message && !reducedMotion.matches) status.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 190, easing: 'ease-out'
+        });
+      }
+      status.classList.toggle('error', isError);
+      retry.hidden = !retryAction;
+      retry.onclick = retryAction;
+    }
+
+    function errorCode(error) {
+      if (error && typeof error.code === 'string' && Object.hasOwn(copy.en, error.code)) return error.code;
+      const match = /^([a-z][a-z0-9_]*)(?::|\s*$)/.exec(error?.message || String(error || ''));
+      return match && Object.hasOwn(copy.en, match[1]) ? match[1] : 'generic';
+    }
+
+    function showError(error, retryAction = null) {
+      const code = errorCode(error);
+      setStatus(t(code), true, code === 'launch_pending' ? null : retryAction);
+    }
+
+    function call(method, params = {}) {
+      if (typeof window.RCHub?.request !== 'function') throw { code: 'bridgeUnavailable' };
+      return window.RCHub.request(method, params);
+    }
+
+    function createList(id, makeRow) {
+      return { list: $(id), empty: $(id + '-empty'), rows: new Map(), makeRow };
+    }
+
+    function makeIcon() {
+      const node = element('span', 'initial');
+      const img = element('img');
+      img.alt = '';
+      img.onload = () => node.classList.add('loaded');
+      node.setAttribute('aria-hidden', 'true');
+      node.append(element('span'), img);
+      return node;
+    }
+
+    function paintIcon(node) {
+      const img = node.lastElementChild;
+      const src = icons.get(node.dataset.icon);
+      if (img.getAttribute('src') === (src || null)) return;
+      node.classList.remove('loaded');
+      if (src) img.src = src;
+      else img.removeAttribute('src');
+    }
+
+    function updateIcon(node, name, key) {
+      setText(node.firstElementChild, Array.from(name || '?')[0].toLocaleUpperCase(locale));
+      if (key) node.dataset.icon = key;
+      else delete node.dataset.icon;
+      paintIcon(node);
+    }
+
+    async function loadIcons() {
+      if (iconBusy || icons.size >= 1024) return;
+      const nodes = () => panels[tab].querySelectorAll('li:not([inert]) [data-icon]');
+      const keys = [...new Set(Array.from(nodes(), node => node.dataset.icon))]
+        .filter(key => !icons.has(key)).slice(0, Math.min(16, 1024 - icons.size));
+      if (!keys.length) return;
+      iconBusy = true;
+      let result;
+      try { result = await call('apps.icons', { keys }); } catch { /* Keep the letters. */ }
+      const pending = Array.isArray(result?.pending) ? result.pending : [];
+      for (const key of keys) {
+        const url = result?.images?.[key];
+        if (typeof url === 'string' && url.length <= 8192 && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) {
+          icons.set(key, url);
+        } else if (!pending.includes(key)) {
+          icons.set(key, null);
+        }
+      }
+      nodes().forEach(paintIcon);
+      setTimeout(() => { iconBusy = false; loadIcons(); }, 120);
+    }
+
+    // Keep the focused row in the DOM while positioning siblings around it.
+    function orderRows(list, desired) {
+      const focused = document.activeElement?.closest('li');
+      const fixed = desired.indexOf(focused);
+      let anchor = fixed < 0 ? null : focused;
+      for (let i = (fixed < 0 ? desired.length : fixed) - 1; i >= 0; i--) {
+        const row = desired[i];
+        if (row.parentNode !== list || row.nextElementSibling !== anchor) list.insertBefore(row, anchor);
+        anchor = row;
+      }
+      if (fixed >= 0) {
+        let previous = focused;
+        for (const row of desired.slice(fixed + 1)) {
+          if (previous.nextElementSibling !== row) list.insertBefore(row, previous.nextElementSibling);
+          previous = row;
+        }
+      }
+    }
+
+    function syncRows(group, items, keyOf, animate = true) {
+      const { list, empty, rows, makeRow } = group;
+      const remaining = new Set(rows.keys());
+      const ordered = [];
+      for (const item of items) {
+        const key = keyOf(item);
+        let row = rows.get(key);
+        if (!row) {
+          row = makeRow(key, item);
+          if (animate) row.node.dataset.entering = 'true';
+          rows.set(key, row);
+        }
+        row.update(item);
+        remaining.delete(key);
+        ordered.push(row.node);
+      }
+      orderRows(list, ordered);
+      for (const key of remaining) {
+        const { node } = rows.get(key);
+        rows.delete(key);
+        if (node.contains(document.activeElement)) refresh.focus({ preventScroll: true });
+        if (expanded === key) resetDisclosure();
+        if (!animate || reducedMotion.matches) {
+          node.remove();
+        } else {
+          node.inert = true;
+          node.dataset.exiting = 'true';
+          setTimeout(() => node.remove(), 210);
+        }
+      }
+      empty.hidden = items.length > 0;
+      loadIcons();
+    }
+
+    function resetDisclosure() {
+      expanded = null;
+      confirming = null;
+    }
+
+    function updateDisclosures() {
+      for (const row of [...windowRows.rows.values(), ...processRows.rows.values()]) row.disclose?.();
+    }
+
+    function toggle(key) {
+      expanded = expanded === key ? null : key;
+      confirming = null;
+      updateDisclosures();
+    }
+
+    function makeExpandable(key, canExpand) {
+      const node = element('li', 'item');
+      const body = element('div', 'row-body');
+      const row = canExpand ? button('', 'row', () => toggle(key)) : element('div', 'row static');
+      const initial = makeIcon();
+      const details = element('span', 'details');
+      const title = element('span', 'title');
+      const sub = element('span', 'sub');
+      const badges = element('span', 'badges');
+      const badgeNodes = new Map();
+      details.append(title, sub, badges);
+      row.append(initial, details);
+      body.append(row);
+      node.append(body);
+
+      const disclosure = element('div', 'disclosure');
+      const actions = element('div', 'actions');
+      if (canExpand) {
+        const caret = element('span', 'caret');
+        caret.setAttribute('aria-hidden', 'true');
+        row.append(caret);
+        disclosure.id = 'actions-' + ++nextDisclosure;
+        row.setAttribute('aria-controls', disclosure.id);
+        const clip = element('div');
+        clip.append(actions);
+        disclosure.append(clip);
+        body.append(disclosure);
+      }
+      return {
+        node, actions,
+        details(primary, secondary, letter, keys, iconKey) {
+          setText(title, primary);
+          if (title.title !== primary) title.title = primary;
+          setText(sub, secondary);
+          updateIcon(initial, letter, iconKey);
+          if (keys.join(' ') !== badges.dataset.keys) {
+            for (const badgeKey of keys) {
+              if (!badgeNodes.has(badgeKey)) {
+                const badge = element('span', 'badge');
+                setText(badge, t(badgeKey));
+                badgeNodes.set(badgeKey, badge);
+              }
+            }
+            badges.replaceChildren(...keys.map(badgeKey => badgeNodes.get(badgeKey)));
+            badges.dataset.keys = keys.join(' ');
+            badges.hidden = keys.length === 0 && !key.startsWith('w:');
+          }
+        },
+        disclose() {
+          if (!canExpand) return;
+          const open = expanded === key;
+          if (!open && disclosure.contains(document.activeElement)) row.focus({ preventScroll: true });
+          row.setAttribute('aria-expanded', String(open));
+          disclosure.dataset.open = String(open);
+          disclosure.inert = !open;
+          disclosure.setAttribute('aria-hidden', String(!open));
+        }
+      };
+    }
+
+    function makeForceButton(key, request) {
+      const node = button(t('force'), 'danger', () => {
+        if (closeOrLaunch) return;
+        if (confirming !== key) {
+          confirming = key;
+          updateDisclosures();
+          return;
+        }
+        confirming = null;
+        updateDisclosures();
+        request();
+      });
+      return {
+        node,
+        update() {
+          const active = confirming === key;
+          setText(node, t(active ? 'confirmForce' : 'force'));
+          node.dataset.confirming = String(active);
+        }
+      };
+    }
+
+    function makeWindow(key, current) {
+      const row = makeExpandable(key, true);
+      const send = action => mutate('window.action', { id: current.id, pid: current.pid, action },
+        action === 'close' ? { key, info: current } : null);
+      const focus = button(t('focus'), '', () => send('focus'));
+      const minimize = button(t('minimize'), '', () => send('minimize'));
+      const back = button(t('back'), '', () => send('back'));
+      const stateAction = () => current.state === 'normal' ? 'maximize' : 'restore';
+      const stateButton = button('', '', () => send(stateAction()));
+      const close = button(t('close'), '', () => send('close'));
+      const force = makeForceButton(key, () => mutate('process.close', {
+        pid: current.processPid, started: current.started, force: true
+      }, { key, info: current }));
+      const dismiss = button(t('dismiss'), '', () => {
+        windowClose = null;
+        setStatus('');
+        loadWindows('afterAction');
+      });
+      const windowActions = [focus, minimize, stateButton, back, close];
+      row.actions.append(...windowActions, force.node, dismiss);
+      const disclose = () => { row.disclose(); force.update(); };
+      return {
+        node: row.node, disclose,
+        update(windowInfo) {
+          current = windowInfo;
+          const badges = [];
+          if (current.closeFollowup) {
+            badges.push('stillRunningBadge');
+          } else {
+            if (current.foreground) badges.push('foreground');
+            if (current.state !== 'normal') badges.push(current.state);
+            if (current.closeProtected) badges.push('protectedBadge');
+          }
+          row.details(current.title, current.process, current.process, badges, current.iconKey);
+          setText(stateButton, t(stateAction()));
+          const transferFocus = current.closeFollowup && windowActions.includes(document.activeElement);
+          for (const action of windowActions) {
+            action.hidden = Boolean(current.closeFollowup || (action === close && current.closeProtected));
+          }
+          force.node.hidden = current.forceProtected || !current.started;
+          dismiss.hidden = !current.closeFollowup;
+          disclose();
+          if (transferFocus) (force.node.hidden ? dismiss : force.node).focus({ preventScroll: true });
+        }
+      };
+    }
+
+    function makeProcess(key, current) {
+      const row = makeExpandable(key, !current.protected);
+      const force = makeForceButton(key, () => mutate('process.close', {
+        name: current.name, force: true
+      }, { key, info: current }));
+      if (!current.protected) {
+        row.actions.append(button(t('close'), '', () => mutate('process.close', {
+          name: current.name, force: false
+        }, { key, info: current })), force.node);
+      }
+      const disclose = () => { row.disclose(); force.update(); };
+      return {
+        node: row.node, disclose,
+        update(group) {
+          current = group;
+          const meta = '×' + number.format(group.count) + ' · ' + memory.format(group.memoryBytes / 1048576) + ' MiB';
+          row.details(group.name, meta, group.name, group.protected ? ['protectedBadge'] : [], group.iconKey);
+          disclose();
+        }
+      };
+    }
+
+    function makeApp(key, current) {
+      const node = element('li', 'item');
+      const body = element('div', 'row-body');
+      const row = button('', 'row', () => mutate('apps.launch', { appId: current.appId }));
+      const initial = makeIcon();
+      const details = element('span', 'details');
+      const title = element('span', 'title');
+      const kind = element('span', 'sub');
+      details.append(title, kind);
+      row.append(initial, details);
+      body.append(row);
+      node.append(body);
+      return {
+        node,
+        update(app) {
+          current = app;
+          setText(title, app.name);
+          setText(kind, t(app.kind));
+          updateIcon(initial, app.name, app.iconKey);
+        }
+      };
+    }
+
+    function windowKey(row) {
+      return 'w:' + [row.id, row.pid, row.processPid, row.started].join('/');
+    }
+
+    function compareWindows(a, b) {
+      // HWNDs are decimal strings and can exceed JavaScript's safe integer range.
+      return processNames.compare(a.process, b.process) || a.id.length - b.id.length ||
+        (a.id < b.id ? -1 : Number(a.id > b.id));
+    }
+
+    function loadWindows(mode = 'manual') {
+      if (openLoad) return openLoad;
+      openLoad = (async () => {
+        if (mode === 'manual') setStatus(t('loading'));
+        try {
+          const result = await call('apps.windows');
+          if (tab !== 0) return;
+          const rows = result.windows;
+          if (windowClose && !rows.some(row => windowKey(row) === windowClose.key)) {
+            rows.push({ ...windowClose.info, closeFollowup: true });
+          }
+          syncRows(windowRows, rows.sort(compareWindows), windowKey);
+          if (mode === 'manual' || retry.onclick === load ||
+              ['', t('windowsTruncated')].includes(status.textContent)) {
+            setStatus(result.truncated ? t('windowsTruncated') : '');
+          }
+        } catch (error) {
+          if (tab === 0) showError(error, load);
+        }
+      })().finally(() => { openLoad = null; });
+      return openLoad;
+    }
+
+    async function loadProcesses(append = false, afterAction = false, followup = null) {
+      const version = ++sequence;
+      const offset = append ? nextOffset : 0;
+      if (offset === null) return;
+      $('more').setAttribute('aria-disabled', 'true');
+      if (!afterAction) setStatus(t('loading'));
+      try {
+        const result = await call('processes.list', {
+          query: $('process-query').value, showSystem: $('show-system').checked, offset
+        });
+        if (tab !== 1 || version !== sequence) return;
+        if (!append) processItems = new Map();
+        for (const group of result.groups) processItems.set(group.name.toLowerCase(), group);
+        if (followup && !processItems.has(followup.name.toLowerCase())) {
+          processItems.set(followup.name.toLowerCase(), followup);
+        }
+        nextOffset = result.nextOffset;
+        $('more').hidden = nextOffset === null;
+        syncRows(processRows, [...processItems.values()], row => 'p:' + row.name.toLowerCase() + ':' + row.protected);
+        if (!afterAction) setStatus('');
+      } catch (error) {
+        if (tab === 1 && version === sequence) showError(error, () => loadProcesses(append));
+      } finally {
+        if (version === sequence) $('more').removeAttribute('aria-disabled');
+      }
+    }
+
+    async function loadApps() {
+      const version = ++sequence;
+      const query = $('app-query').value.trim();
+      $('app-search-hint').hidden = Boolean(query);
+      if (!query) {
+        syncRows(appRows, [], row => row.appId, false);
+        appRows.empty.hidden = true;
+        setStatus('');
+        return;
+      }
+      setStatus(t('loading'));
+      try {
+        const result = await call('apps.search', { query });
+        if (tab !== 2 || version !== sequence) return;
+        syncRows(appRows, result.apps, row => row.appId);
+        setStatus(result.truncated ? t('appsTruncated') : '');
+      } catch (error) {
+        if (tab === 2 && version === sequence) showError(error, load);
+      }
+    }
+
+    function load() {
+      if (closeOrLaunch) return;
+      clearTimeout(debounce);
+      if (tab === 0) return loadWindows();
+      if (tab === 1) return loadProcesses();
+      return loadApps();
+    }
+
+    async function mutate(method, params, closing = null) {
+      if (closeOrLaunch) return;
+      closeOrLaunch = true;
+      const origin = tab;
+      const originVersion = sequence;
+      const pressed = document.activeElement;
+      pressed?.setAttribute('aria-disabled', 'true');
+      if (closing) setStatus(t('closing'));
+      try {
+        await openLoad;
+        const result = await call(method, params);
+        if (tab !== origin || sequence !== originVersion) return;
+        if (closing) {
+          if (!result.remaining) {
+            if (windowClose?.key === closing.key) windowClose = null;
+            setStatus(t('closed'));
+          } else if (result.force) {
+            setStatus(t(result.requested === 1 ? 'forceStillRunning' : 'forcePartial', {
+              requested: number.format(result.requested), remaining: number.format(result.remaining)
+            }), true);
+          } else {
+            if (origin === 0) windowClose = closing;
+            setStatus(t('stillRunning'));
+          }
+        } else {
+          setStatus(t('accepted'));
+        }
+        if (origin === 0) await loadWindows('afterAction');
+        if (origin === 1) await loadProcesses(false, true, result.remaining ? closing?.info : null);
+      } catch (error) {
+        if (tab === origin && sequence === originVersion) {
+          const code = errorCode(error);
+          if (closing && (code === 'not_found' || code === 'window_gone')) {
+            if (windowClose?.key === closing.key) windowClose = null;
+            setStatus(t(code === 'not_found' ? 'closed' : 'window_gone'));
+            if (origin === 0) await loadWindows('afterAction');
+            if (origin === 1) await loadProcesses(false, true);
+          } else {
+            showError(error);
+          }
+        }
+      } finally {
+        pressed?.removeAttribute('aria-disabled');
+        closeOrLaunch = false;
+      }
+    }
+
+    function selectTab(index, focus = false) {
+      clearTimeout(debounce);
+      sequence++;
+      tab = index;
+      resetDisclosure();
+      updateDisclosures();
+      $('tabs').style.setProperty('--active', index);
+      panels.forEach((panel, i) => { panel.hidden = i !== index; });
+      tabs.forEach((button, i) => {
+        button.setAttribute('aria-selected', String(i === index));
+        button.tabIndex = i === index ? 0 : -1;
+      });
+      if (focus) tabs[index].focus();
+      setStatus('');
+      // Tab navigation stays available while a Windows action is in flight.
+      if (index === 0) loadWindows();
+      else if (index === 1) loadProcesses();
+      else loadApps();
+    }
+
+    tabs.forEach((button, index) => button.addEventListener('click', () => selectTab(index)));
+    $('tabs').addEventListener('keydown', event => {
+      const moves = { ArrowLeft: (tab + 2) % 3, ArrowRight: (tab + 1) % 3, Home: 0, End: 2 };
+      if (!Object.hasOwn(moves, event.key)) return;
+      event.preventDefault();
+      selectTab(moves[event.key], true);
+    });
+    refresh.addEventListener('click', load);
+    $('more').addEventListener('click', () => {
+      if ($('more').getAttribute('aria-disabled') !== 'true' && !closeOrLaunch) loadProcesses(true);
+    });
+    $('show-system').addEventListener('change', () => {
+      clearTimeout(debounce);
+      resetDisclosure();
+      updateDisclosures();
+      nextOffset = null;
+      $('more').hidden = true;
+      loadProcesses();
+    });
+    $('process-query').addEventListener('input', () => {
+      sequence++;
+      resetDisclosure();
+      updateDisclosures();
+      nextOffset = null;
+      $('more').hidden = true;
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { if (tab === 1) loadProcesses(); }, 250);
+    });
+    $('app-query').addEventListener('input', () => {
+      sequence++;
+      clearTimeout(debounce);
+      if (!$('app-query').value.trim()) {
+        loadApps();
+      } else {
+        $('app-search-hint').hidden = true;
+        debounce = setTimeout(() => { if (tab === 2) loadApps(); }, 250);
+      }
+    });
+    $('direct').addEventListener('submit', event => {
+      event.preventDefault();
+      const target = $('target');
+      if (!target.value) {
+        showError({ code: 'invalid_target' });
+        target.focus();
+        return;
+      }
+      mutate('apps.launch', { target: target.value });
+    });
+    setInterval(() => {
+      if (!document.hidden && tab === 0 && !closeOrLaunch) loadWindows('poll');
+    }, 5000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && tab === 0 && !closeOrLaunch) loadWindows('poll');
+    });
+
+    selectTab(0);
+  </script>
+</body>
+</html>
