@@ -15,7 +15,7 @@ A plugin is a small native program plus an optional web UI. Users install it on 
 
 The package is a ZIP with `manifest.json` at its root, executables under `bin/` and UI files under `ui/`. Limits: 110 MiB ZIP, 256 entries, 100 MiB unpacked, 64 KiB manifest.
 
-Each UI surface directory (`ui/desktop/`, `ui/android/`) can contain up to 64 files and 32 KiB (32,768 bytes) of unpacked UI data in total.
+Each UI surface directory (`ui/desktop/`, `ui/android/`) can contain up to 64 files. Unpacked UI data per surface is limited to 128 KiB (131,072 bytes) from desktop app 0.1.10; older desktop apps reject packages above 32 KiB (32,768 bytes). A `ui/android/` surface above 32 KiB also needs Android app 2.0.6 or the current web app. Stay within 32 KiB if the plugin must work on older versions.
 
 ## Manifest
 
