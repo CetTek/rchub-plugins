@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Added bounded PNG, JPEG and WebP image writes and the `blobMethods` declaration; requires a compatible host.
+- Android surface: new Image section with "Choose from gallery" and "Send copied image" (hidden on desktop and web), in Turkish and English.
+
 ## 0.2.5
 
 - Added manifest description and localizedDescriptions (requires desktop app 0.1.2).

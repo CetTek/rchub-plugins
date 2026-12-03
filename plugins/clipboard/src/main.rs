@@ -1,6 +1,9 @@
 use std::io::{self, BufRead, Read, Write};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+use std::path::Path;
+use std::io::Cursor;
+use std::borrow::Cow;
 use serde_json::{json, Value};
 
 const MAX_LINE: usize = 64 * 1024;
@@ -20,13 +23,61 @@ fn token() -> Option<String> {
 #[cfg(not(windows))]
 compile_error!("This clipboard example currently supports Windows only.");
 
+const MAX_IMAGE_FILE: u64 = 25 * 1024 * 1024;
+const MAX_IMAGE_RGBA: u64 = 100 * 1024 * 1024;
+type ImageError = (&'static str, &'static str);
+
+fn image_data(params: &serde_json::Map<String, Value>, blob_dir: Option<&Path>) -> Result<(u32, u32, Vec<u8>), ImageError> {
+    let invalid = || ("invalid_params", "Invalid image parameters");
+    if params.len() != 3 { return Err(invalid()); }
+    let path = params.get("path").and_then(Value::as_str).filter(|p| !p.is_empty()).ok_or_else(invalid)?;
+    let format = match params.get("mime").and_then(Value::as_str) {
+        Some("image/png") => image::ImageFormat::Png,
+        Some("image/jpeg") => image::ImageFormat::Jpeg,
+        Some("image/webp") => image::ImageFormat::WebP,
+        _ => return Err(invalid()),
+    };
+    let size = params.get("size").and_then(Value::as_u64).filter(|n| *n <= MAX_IMAGE_FILE).ok_or_else(invalid)?;
+    let root = blob_dir.ok_or(("blob_dir_unavailable", "Blob directory unavailable"))?.canonicalize().map_err(|_| ("blob_dir_unavailable", "Blob directory unavailable"))?;
+    let path = Path::new(path).canonicalize().map_err(|_| invalid())?;
+    if path == root || !path.starts_with(&root) { return Err(invalid()); }
+    let mut file = std::fs::File::open(path).map_err(|_| invalid())?;
+    if !file.metadata().map_err(|_| invalid())?.is_file() { return Err(invalid()); }
+    let mut bytes = Vec::new();
+    Read::by_ref(&mut file).take(MAX_IMAGE_FILE + 1).read_to_end(&mut bytes).map_err(|_| invalid())?;
+    if bytes.len() as u64 != size { return Err(invalid()); }
+    let valid = match format {
+        image::ImageFormat::Png => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        image::ImageFormat::Jpeg => bytes.starts_with(b"\xff\xd8\xff"),
+        image::ImageFormat::WebP => bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP",
+        _ => false,
+    };
+    if !valid { return Err(("invalid_image", "Invalid image")); }
+    let (width, height) = image::ImageReader::with_format(Cursor::new(&bytes), format).into_dimensions().map_err(|_| ("invalid_image", "Invalid image"))?;
+    if u64::from(width) * u64::from(height) > MAX_IMAGE_RGBA / 4 { return Err(("image_too_large", "Image dimensions exceed limit")); }
+    let decoded = image::load_from_memory_with_format(&bytes, format).map_err(|_| ("invalid_image", "Invalid image"))?.into_rgba8();
+    Ok((width, height, decoded.into_raw()))
+}
+
 fn response(id: &str, method: Option<&str>, params: Option<&Value>, transfers: &mut Transfers) -> Value {
+    let dir = std::env::var_os("RCHUB_BLOB_DIR");
+    response_with_writer(id, method, params, transfers, dir.as_deref().map(Path::new), &mut |width, height, bytes| {
+        arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_image(arboard::ImageData { width: width as usize, height: height as usize, bytes: Cow::Owned(bytes) })).map_err(|_| ())
+    })
+}
+
+fn response_with_writer(id: &str, method: Option<&str>, params: Option<&Value>, transfers: &mut Transfers, blob_dir: Option<&Path>, writer: &mut dyn FnMut(u32, u32, Vec<u8>) -> Result<(), ()>) -> Value {
     let error = |code: &str, message: &str| json!({"v":2,"type":"response","id":id,"ok":false,"error":{"code":code,"message":message}});
     let Some(params) = params.and_then(Value::as_object) else {
         return error("invalid_params", "params must be an object");
     };
     transfers.retain(|_, t| t.touched.elapsed() < Duration::from_secs(60));
     let result = match method {
+        Some("clipboard.write.image") => {
+            let (width, height, pixels) = match image_data(params, blob_dir) { Ok(data) => data, Err((code, message)) => return error(code, message) };
+            if writer(width, height, pixels).is_err() { return error("clipboard_unavailable", "Unable to write image to the clipboard"); }
+            json!({})
+        }
         Some("clipboard.read.begin") | Some("clipboard.write.begin") => {
             let write = method == Some("clipboard.write.begin");
             if transfers.len() >= 4 { return error("transfer_limit", "Too many active transfers"); }
@@ -111,6 +162,72 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn image_requests_validate_and_decode_without_clipboard() {
+        use image::{DynamicImage, ImageFormat, RgbaImage};
+        let root = std::env::current_dir().unwrap().join("target").join(format!("image-test-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("inside")).unwrap();
+        let inside = root.join("inside");
+        let path = inside.join("image");
+        let mut state = Transfers::new();
+        let mut writer = |w, h, pixels: Vec<u8>| { assert_eq!((w, h, pixels.len()), (2, 2, 16)); Ok(()) };
+        for (format, mime) in [(ImageFormat::Png, "image/png"), (ImageFormat::Jpeg, "image/jpeg"), (ImageFormat::WebP, "image/webp")] {
+            let mut output = Cursor::new(Vec::new());
+            DynamicImage::ImageRgba8(RgbaImage::from_pixel(2, 2, image::Rgba([20, 30, 40, 255]))).write_to(&mut output, format).unwrap();
+            let bytes = output.into_inner();
+            std::fs::write(&path, &bytes).unwrap();
+            let params = json!({"path": path, "mime": mime, "size": bytes.len()});
+            let call = |params: &Value, dir: Option<&Path>, state: &mut Transfers, writer: &mut dyn FnMut(u32,u32,Vec<u8>)->Result<(),()>| response_with_writer("t", Some("clipboard.write.image"), Some(params), state, dir, writer);
+            assert_eq!(call(&params, Some(&inside), &mut state, &mut writer)["result"], json!({}));
+            assert_eq!(call(&params, None, &mut state, &mut writer)["error"]["code"], "blob_dir_unavailable");
+            let mut bad = params.clone(); bad["extra"] = json!(true);
+            assert_eq!(call(&bad, Some(&inside), &mut state, &mut writer)["error"]["code"], "invalid_params");
+            let mut bad = params.clone(); bad["size"] = json!(bytes.len() + 1);
+            assert_eq!(call(&bad, Some(&inside), &mut state, &mut writer)["error"]["code"], "invalid_params");
+            bad["size"] = json!(MAX_IMAGE_FILE + 1);
+            assert_eq!(call(&bad, Some(&inside), &mut state, &mut writer)["error"]["code"], "invalid_params");
+            let mut bad = params.clone(); bad["mime"] = json!(if mime == "image/png" { "image/jpeg" } else { "image/png" });
+            assert_eq!(call(&bad, Some(&inside), &mut state, &mut writer)["error"]["code"], "invalid_image");
+            assert_eq!(call(&params, Some(&inside), &mut state, &mut |_,_,_| Err(()))["error"]["code"], "clipboard_unavailable");
+        }
+        let outside = root.join("outside"); std::fs::write(&outside, b"outside").unwrap();
+        for p in [outside.clone(), inside.join("..").join("outside")] {
+            let params = json!({"path":p,"mime":"image/png","size":7});
+            assert_eq!(image_data(params.as_object().unwrap(), Some(&inside)).unwrap_err().0, "invalid_params");
+        }
+        let link = inside.join("link");
+        match std::os::windows::fs::symlink_file(&outside, &link) {
+            Ok(()) => {
+                let params = json!({"path":link,"mime":"image/png","size":7});
+                assert_eq!(image_data(params.as_object().unwrap(), Some(&inside)).unwrap_err().0, "invalid_params");
+            }
+            Err(error) if error.raw_os_error() == Some(1314) => eprintln!("Symlink test skipped: Windows symlink privilege unavailable"),
+            Err(error) => panic!("Could not create symlink: {error}"),
+        }
+        let corrupt = b"\x89PNG\r\n\x1a\nnot an image"; std::fs::write(&path, corrupt).unwrap();
+        let params = json!({"path":path,"mime":"image/png","size":corrupt.len()});
+        assert_eq!(image_data(params.as_object().unwrap(), Some(&inside)).unwrap_err().0, "invalid_image");
+    }
+    #[test]
+    fn huge_png_header_is_rejected_before_decode() {
+        let root = std::env::current_dir().unwrap().join("target").join(format!("image-bomb-test-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("bomb.png");
+        let mut output = Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image::RgbaImage::new(1, 1)).write_to(&mut output, image::ImageFormat::Png).unwrap();
+        let mut bytes = output.into_inner();
+        bytes[16..20].copy_from_slice(&100_000u32.to_be_bytes());
+        bytes[20..24].copy_from_slice(&100_000u32.to_be_bytes());
+        let mut crc = !0u32;
+        for &byte in &bytes[12..29] {
+            crc ^= u32::from(byte);
+            for _ in 0..8 { crc = (crc >> 1) ^ (0xedb88320 & 0u32.wrapping_sub(crc & 1)); }
+        }
+        bytes[29..33].copy_from_slice(&(!crc).to_be_bytes());
+        std::fs::write(&path, &bytes).unwrap();
+        let params = json!({"path":path,"mime":"image/png","size":bytes.len()});
+        assert_eq!(image_data(params.as_object().unwrap(), Some(&root)).unwrap_err().0, "image_too_large");
+    }
     #[test]
     fn escaped_snapshot_chunks_remain_bounded_and_ordered() {
         let mut state = Transfers::new();

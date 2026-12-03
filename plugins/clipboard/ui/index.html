@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clipboard</title>
 <style>
-:root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#ececef;background:#171719;color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:clamp(20px,5vw,48px)}main{max-width:760px;margin:auto;animation:enter .25s ease-out}h1{font-size:clamp(24px,5vw,32px);margin:0 0 6px}p{color:#b6b6bf;line-height:1.5}label{display:block;font-weight:600;margin:28px 0 8px}textarea{width:100%;min-height:220px;resize:vertical;font:inherit;line-height:1.5;color:inherit;background:#1f1f23;border:1px solid #55555d;border-radius:8px;padding:14px;transition:border-color .16s}textarea:focus-visible{outline:2px solid #80bdff;outline-offset:1px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button{font:inherit;background:#1683f8;color:white;border:0;border-radius:8px;min-height:44px;padding:0 18px;cursor:pointer;transition:background .16s,transform .16s}button.secondary{background:#33333b}button:hover{background:#419aff}button.secondary:hover{background:#575760}button:active{transform:scale(.98)}button:focus-visible{outline:2px solid #80bdff;outline-offset:3px}button:disabled{opacity:.6;cursor:wait}.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.9rem}.status{min-height:1.5em}.error{color:#ffaaaa}@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}@media(forced-colors:active){textarea:focus-visible,button:focus-visible{outline:2px solid Highlight}button:disabled{opacity:1}}
+:root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#ececef;background:#171719;color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:clamp(20px,5vw,48px)}main{max-width:760px;margin:auto;animation:enter .25s ease-out}h1{font-size:clamp(24px,5vw,32px);margin:0 0 6px}p{color:#b6b6bf;line-height:1.5}label{display:block;font-weight:600;margin:28px 0 8px}textarea{width:100%;min-height:220px;resize:vertical;font:inherit;line-height:1.5;color:inherit;background:#1f1f23;border:1px solid #55555d;border-radius:8px;padding:14px;transition:border-color .16s}textarea:focus-visible{outline:2px solid #80bdff;outline-offset:1px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button{font:inherit;background:#1683f8;color:white;border:0;border-radius:8px;min-height:44px;padding:0 18px;cursor:pointer;transition:background .16s,transform .16s}button.secondary{background:#33333b}button:hover{background:#419aff}button.secondary:hover{background:#575760}button:active{transform:scale(.98)}button:focus-visible{outline:2px solid #80bdff;outline-offset:3px}button:disabled{opacity:.6;cursor:wait}section{border-top:1px solid #33333b;margin-top:32px;padding-top:4px}h2{font-size:1.15rem;margin:24px 0 4px}.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.9rem}.status{min-height:1.5em}.error{color:#ffaaaa}@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}@media(forced-colors:active){textarea:focus-visible,button:focus-visible{outline:2px solid Highlight}button:disabled{opacity:1}}
 </style>
 </head>
 <body><main>
@@ -12,6 +12,10 @@
 <label for="text" data-i18n="textLabel">Text</label><textarea id="text" spellcheck="false" aria-describedby="limit"></textarea>
 <div class="meta"><span id="limit"></span><span id="count"></span></div>
 <div class="actions"><button id="read" class="secondary" type="button" data-i18n="readAction">Read from computer</button><button id="copy" class="secondary" type="button" hidden aria-label="Copy text to this device's clipboard" data-i18n-aria="copyLabel"><span data-i18n="copyAction">Copy</span></button><button id="write" type="button" data-i18n="writeAction">Write to computer</button></div>
+<section id="image-section" hidden aria-labelledby="image-heading">
+<h2 id="image-heading" data-i18n="imageHeading">Image</h2><p data-i18n="imageIntro">Send a photo from this device's gallery, or an image you copied, to the computer's clipboard. Up to 25 MB; larger images are resized.</p>
+<div class="actions"><button id="pick" class="secondary" type="button" data-i18n="pickAction">Choose from gallery</button><button id="paste-image" class="secondary" type="button" data-i18n="pasteAction">Send copied image</button></div>
+</section>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 </main><script>
 document.documentElement.lang = window.RCHub && window.RCHub.locale === 'tr' ? 'tr' : 'en';
@@ -30,7 +34,20 @@ const COPY = {
     'error.too_large': 'The text exceeds the {max} UTF-8 byte limit.', 'error.clipboard_unavailable': 'The clipboard could not be accessed.',
     'error.clipboard_write_failed': 'The text could not be written to this device\u2019s clipboard.', 'error.invalid_params': 'The request parameters were not valid.',
     'error.transfer_limit': 'Too many transfers are active. Try again later.', 'error.transfer_unavailable': 'A transfer could not be started.',
-    'error.method_not_found': 'This operation is not supported.', 'error.invalid_response': 'The computer returned an unexpected clipboard response.', 'error.generic': 'Unknown error.'
+    'error.method_not_found': 'This operation is not supported.', 'error.invalid_response': 'The computer returned an unexpected clipboard response.', 'error.generic': 'Unknown error.',
+    imageHeading: 'Image', imageIntro: "Send a photo from this device's gallery, or an image you copied, to the computer's clipboard. Up to 25 MB; larger images are resized.",
+    pickAction: 'Choose from gallery', pasteAction: 'Send copied image',
+    imagePreparing: 'Preparing and uploading the image…', imageSending: 'Sending to the computer…', imageSuccess: 'Image copied to the computer clipboard.',
+    imageFailed: 'Image failed: {detail}', imageCancelled: 'Cancelled.',
+    'image.error.no_image': 'There is no image on this device’s clipboard.', 'image.error.too_large': 'The image is larger than 25 MB even after resizing.',
+    'image.error.unsupported': 'This device cannot do this here.', 'image.error.busy': 'Another image is already in progress.',
+    'image.error.timeout': 'Timed out. The computer may be offline.', 'image.error.network': 'Could not reach the computer.',
+    'image.error.method_not_found': 'Update the Clipboard plugin on the computer to send images.',
+    'image.error.blob_unavailable': 'The computer could not fetch the image. Try again.', 'image.error.blob_invalid': 'The image did not arrive intact. Try again.',
+    'image.error.blob_busy': 'The computer is busy. Try again shortly.', 'image.error.image_too_large': 'The image has too many pixels.',
+    'image.error.invalid_image': 'The image could not be read.', 'image.error.blob_dir_unavailable': 'The computer cannot store the image right now.',
+    'image.error.quota_exceeded': 'Upload limit reached. Try again later.', 'image.error.blob_limit': 'Too many images in progress. Try again shortly.',
+    'image.error.storage_full': 'The server is full right now. Try again later.'
   },
   tr: {
     title: 'Pano', heading: 'Pano',
@@ -45,7 +62,20 @@ const COPY = {
     'error.too_large': 'Metin {max} UTF-8 bayt sınırını aşıyor.', 'error.clipboard_unavailable': 'Panoya erişilemedi.',
     'error.clipboard_write_failed': 'Metin bu cihazın panosuna yazılamadı.', 'error.invalid_params': 'İstek parametreleri geçersiz.',
     'error.transfer_limit': 'Çok fazla aktarım etkin. Daha sonra tekrar deneyin.', 'error.transfer_unavailable': 'Aktarım başlatılamadı.',
-    'error.method_not_found': 'İstenen işlem desteklenmiyor.', 'error.invalid_response': 'Bilgisayar beklenmeyen bir pano yanıtı döndürdü.', 'error.generic': 'İşlem tamamlanamadı.', failedDetail: 'İşlem tamamlanamadı: {detail}'
+    'error.method_not_found': 'İstenen işlem desteklenmiyor.', 'error.invalid_response': 'Bilgisayar beklenmeyen bir pano yanıtı döndürdü.', 'error.generic': 'İşlem tamamlanamadı.', failedDetail: 'İşlem tamamlanamadı: {detail}',
+    imageHeading: 'Görsel', imageIntro: 'Bu cihazın galerisinden bir fotoğrafı veya kopyaladığınız bir görseli bilgisayarın panosuna gönderin. En fazla 25 MB; büyük görseller küçültülür.',
+    pickAction: 'Galeriden seç', pasteAction: 'Kopyalanan görseli gönder',
+    imagePreparing: 'Görsel hazırlanıyor ve yükleniyor…', imageSending: 'Bilgisayara gönderiliyor…', imageSuccess: 'Görsel bilgisayarın panosuna kopyalandı.',
+    imageFailed: 'Görsel gönderilemedi: {detail}', imageCancelled: 'İptal edildi.',
+    'image.error.no_image': 'Bu cihazın panosunda görsel yok.', 'image.error.too_large': 'Görsel küçültüldükten sonra bile 25 MB’ı aşıyor.',
+    'image.error.unsupported': 'Bu cihaz bunu burada yapamıyor.', 'image.error.busy': 'Başka bir görsel işlemi sürüyor.',
+    'image.error.timeout': 'Zaman aşımı. Bilgisayar çevrimdışı olabilir.', 'image.error.network': 'Bilgisayara ulaşılamadı.',
+    'image.error.method_not_found': 'Görsel göndermek için bilgisayardaki Pano eklentisini güncelleyin.',
+    'image.error.blob_unavailable': 'Bilgisayar görseli alamadı. Tekrar deneyin.', 'image.error.blob_invalid': 'Görsel eksiksiz ulaşmadı. Tekrar deneyin.',
+    'image.error.blob_busy': 'Bilgisayar meşgul. Biraz sonra tekrar deneyin.', 'image.error.image_too_large': 'Görselin piksel sayısı çok yüksek.',
+    'image.error.invalid_image': 'Görsel okunamadı.', 'image.error.blob_dir_unavailable': 'Bilgisayar şu anda görseli saklayamıyor.',
+    'image.error.quota_exceeded': 'Yükleme sınırına ulaşıldı. Daha sonra tekrar deneyin.', 'image.error.blob_limit': 'Çok fazla görsel işleniyor. Biraz sonra tekrar deneyin.',
+    'image.error.storage_full': 'Sunucu şu anda dolu. Daha sonra tekrar deneyin.'
   }
 };
 const MAX_BYTES = 256 * 1024, CHUNK_BYTES = 4096;
@@ -76,8 +106,10 @@ localize();
 
 const text = document.getElementById('text'), count = document.getElementById('count'), status = document.getElementById('status');
 const read = document.getElementById('read'), copy = document.getElementById('copy'), write = document.getElementById('write');
-const buttons = [read, copy, write];
+const pick = document.getElementById('pick'), pasteImage = document.getElementById('paste-image'), imageSection = document.getElementById('image-section');
+const buttons = [read, copy, write, pick, pasteImage];
 const canCopyToDevice = Boolean(window.RCHubNative && typeof window.RCHubNative.receive === 'function');
+imageSection.hidden = !canCopyToDevice;
 const byteLength = value => new TextEncoder().encode(value).length;
 function updateCount() { count.textContent = t('count', {bytes: n(byteLength(text.value)), max: n(MAX_BYTES)}); }
 function setStatus(message, isError) { status.classList.toggle('error', Boolean(isError)); status.textContent = message; }
@@ -190,5 +222,26 @@ write.addEventListener('click', async () => {
     setStatus(t('writeFailed', {detail: describe(error)}), true);
   } finally { setBusy(false); }
 });
+function describeImage(error) {
+  const match = /^([a-z][a-z0-9_]*)(?::\s*[\s\S]*)?$/.exec(rawError(error));
+  const key = match ? 'image.error.' + match[1] : '';
+  return key && COPY.en[key] ? t(key) : describe(error);
+}
+async function sendImage(method) {
+  copy.hidden = true; setBusy(true); setStatus(t('imagePreparing'));
+  try {
+    const picked = await call(method, {});
+    const blob = picked && picked.blob;
+    if (!blob || typeof blob.id !== 'string') throw new Error('invalid_response');
+    setStatus(t('imageSending'));
+    await call('clipboard.write.image', {blob});
+    setStatus(t('imageSuccess'));
+  } catch (error) {
+    if (rawError(error) === 'cancelled') setStatus(t('imageCancelled'));
+    else setStatus(t('imageFailed', {detail: describeImage(error)}), true);
+  } finally { setBusy(false); }
+}
+pick.addEventListener('click', () => sendImage('client.image.pick'));
+pasteImage.addEventListener('click', () => sendImage('client.image.readClipboard'));
 updateCount();
 </script></body></html>

@@ -41,6 +41,7 @@ Each UI surface directory (`ui/desktop/`, `ui/android/`) can contain up to 64 fi
 | `localizedNames` | no | `tr` and/or `en` display names; clients fall back to `name` |
 | `description` | no | One short line (at most 100 characters, no line breaks) shown under the name in the mobile and web clients. Write what it does, not the plugin's name |
 | `localizedDescriptions` | no | `tr` and/or `en` versions of `description`; the client's language is used, then `description` |
+| `blobMethods` | no | Array of host-managed blob method names, for example `["clipboard.write.image"]`; requires a compatible host |
 | `version` | yes | Nonblank string; bump it for every release |
 | `protocol` | yes | `1` (lifecycle only) or `2` (requests and UI bridge) |
 | `entrypoints` | yes | `windows-x86_64` and/or `linux-x86_64` → forward-slash path under `bin/` |
@@ -60,6 +61,8 @@ The host starts your executable without a shell, with its own folder as the work
 5. Host → `{"v":2,"type":"stop"}`: clean up and exit within 2 seconds, or you are killed.
 
 Use `"v":1` and skip requests if you only need lifecycle. Unexpected exits are reported, not restarted. Reserve at most 64 KiB per relayed response, including any base64 data.
+
+A compatible host passes a declared blob method exactly `{path, mime, size}` and sets `RCHUB_BLOB_DIR` to its plugin-specific temporary directory. Canonicalize both paths, reject files outside that directory, and validate file size and content. Older hosts that do not recognize `blobMethods` reject the manifest.
 
 ## UI
 
