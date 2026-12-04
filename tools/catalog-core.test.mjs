@@ -20,4 +20,5 @@ test('minAppVersion follows the newest manifest field the plugin uses', () => {
   assert.equal(minAppVersionFor({ id: 'rchub.icon', icon: 'ui/icon.svg' }), '0.1.1');
   assert.equal(minAppVersionFor({ id: 'rchub.desc', description: 'Read the clipboard.' }), '0.1.2');
   assert.equal(minAppVersionFor({ id: 'rchub.both', icon: 'ui/icon.svg', description: 'Read the clipboard.' }), '0.1.2');
+  assert.equal(minAppVersionFor({ id: 'rchub.blob', description: 'x', blobMethods: ['clipboard.write.image'] }), '0.1.11');
 });

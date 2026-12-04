@@ -42,8 +42,11 @@ export const MIN_APP_VERSION = '0.1.0';
 export const ICON_MIN_APP_VERSION = '0.1.1'; // first app version that accepts the manifest "icon" field
 export const DESCRIPTION_MIN_APP_VERSION = '0.1.2'; // first app version that accepts "description" and "localizedDescriptions"
 
+export const BLOB_MIN_APP_VERSION = '0.1.11'; // first app version that accepts "blobMethods" (server-side image blobs)
+
 /** Lowest app version that understands every manifest field the plugin uses; the highest applicable minimum wins. */
 export function minAppVersionFor(manifest) {
+  if (manifest.blobMethods !== undefined) return BLOB_MIN_APP_VERSION;
   if (manifest.description !== undefined) return DESCRIPTION_MIN_APP_VERSION;
   if (manifest.icon) return ICON_MIN_APP_VERSION;
   return MIN_APP_VERSION;
