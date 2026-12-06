@@ -21,6 +21,8 @@ enum PowerAction {
     Shutdown,
     Restart,
     Lock,
+    Sleep,
+    Hibernate,
 }
 
 impl PowerAction {
@@ -29,12 +31,14 @@ impl PowerAction {
             PowerAction::Shutdown => "shutdown",
             PowerAction::Restart => "restart",
             PowerAction::Lock => "lock",
+            PowerAction::Sleep => "sleep",
+            PowerAction::Hibernate => "hibernate",
         }
     }
 
     fn max_delay_seconds(self) -> u64 {
         match self {
-            PowerAction::Lock => LOCK_MAX_DELAY_SECONDS,
+            PowerAction::Lock | PowerAction::Sleep | PowerAction::Hibernate => LOCK_MAX_DELAY_SECONDS,
             PowerAction::Shutdown | PowerAction::Restart => SHUTDOWN_MAX_DELAY_SECONDS,
         }
     }
@@ -61,11 +65,21 @@ fn build_power_command(action: PowerAction, delay_seconds: u64, force: bool) -> 
             }
             Ok(CommandSpec { program: "shutdown.exe", args })
         }
-        PowerAction::Lock if delay_seconds == 0 => Ok(CommandSpec {
+        PowerAction::Lock | PowerAction::Sleep | PowerAction::Hibernate if delay_seconds > 0 => Err(format!(
+            "A delayed {} is scheduled by the plugin, not by an immediate command",
+            action.as_str()
+        )),
+        PowerAction::Lock => Ok(CommandSpec {
             program: "rundll32.exe",
             args: vec!["user32.dll,LockWorkStation".to_string()],
         }),
-        PowerAction::Lock => Err("A delayed lock is scheduled by the plugin, not by an immediate command".into()),
+        // SetSuspendState(Hibernate=0, ForceCritical=1, DisableWakeEvent=0).
+        // Windows may hibernate instead when hibernation is enabled.
+        PowerAction::Sleep => Ok(CommandSpec {
+            program: "rundll32.exe",
+            args: vec!["powrprof.dll,SetSuspendState".to_string(), "0,1,0".to_string()],
+        }),
+        PowerAction::Hibernate => Ok(CommandSpec { program: "shutdown.exe", args: vec!["/h".to_string()] }),
     }
 }
 
@@ -111,15 +125,16 @@ fn run_command(_spec: &CommandSpec) -> Result<(), String> {
 enum Pending {
     /// Windows owns the timer; the plugin only remembers its last schedule.
     System { action: PowerAction, deadline: Instant, force: bool },
-    /// The plugin owns the timer. `generation` invalidates an older thread.
-    Lock { deadline: Instant, generation: u64 },
+    /// The plugin owns the timer (lock, sleep, hibernate). `generation`
+    /// invalidates an older thread.
+    Timer { action: PowerAction, deadline: Instant, generation: u64 },
 }
 
 impl Pending {
     fn action(&self) -> PowerAction {
         match self {
             Pending::System { action, .. } => *action,
-            Pending::Lock { .. } => PowerAction::Lock,
+            Pending::Timer { action, .. } => *action,
         }
     }
 }
@@ -183,7 +198,13 @@ fn parse_execute(params: Option<&Map<String, Value>>) -> Result<(PowerAction, u6
         Some("shutdown") => PowerAction::Shutdown,
         Some("restart") => PowerAction::Restart,
         Some("lock") => PowerAction::Lock,
-        _ => return Err(RequestError::invalid("action must be shutdown, restart or lock")),
+        Some("sleep") => PowerAction::Sleep,
+        Some("hibernate") => PowerAction::Hibernate,
+        _ => {
+            return Err(RequestError::invalid(
+                "action must be shutdown, restart, lock, sleep or hibernate",
+            ))
+        }
     };
     if params.get("confirmed").and_then(Value::as_bool) != Some(true) {
         return Err(RequestError::invalid("confirmed must be true"));
@@ -200,14 +221,14 @@ fn parse_execute(params: Option<&Map<String, Value>>) -> Result<(PowerAction, u6
     Ok((action, delay_seconds, force))
 }
 
-fn spawn_lock_timer(state: Arc<Mutex<PendingState>>, delay_seconds: u64, generation: u64) {
+fn spawn_timer(state: Arc<Mutex<PendingState>>, action: PowerAction, delay_seconds: u64, generation: u64) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(delay_seconds));
         {
             let mut guard = state_lock(&state);
             let still_current = matches!(
                 &guard.pending,
-                Some(Pending::Lock { generation: current, .. }) if *current == generation
+                Some(Pending::Timer { generation: current, .. }) if *current == generation
             );
             if !still_current {
                 return;
@@ -215,11 +236,9 @@ fn spawn_lock_timer(state: Arc<Mutex<PendingState>>, delay_seconds: u64, generat
             guard.pending = None;
         }
         // Deliberately not fatal: the protocol loop must keep serving requests.
-        if let Err(error) = run_command(&CommandSpec {
-            program: "rundll32.exe",
-            args: vec!["user32.dll,LockWorkStation".to_string()],
-        }) {
-            eprintln!("power plugin: delayed lock failed: {error}");
+        let result = build_power_command(action, 0, false).and_then(|spec| run_command(&spec));
+        if let Err(error) = result {
+            eprintln!("power plugin: delayed {} failed: {error}", action.as_str());
         }
     });
 }
@@ -262,13 +281,18 @@ fn execute_power(
                 "replaced": replaced,
             }))
         }
-        PowerAction::Lock => {
+        PowerAction::Lock | PowerAction::Sleep | PowerAction::Hibernate => {
             let mut guard = state_lock(state);
             prune_expired_system(&mut guard);
             if matches!(&guard.pending, Some(Pending::System { .. })) {
-                return Err(RequestError::conflict(
-                    "A shutdown or restart is pending; cancel it before locking",
-                ));
+                return Err(RequestError::conflict(format!(
+                    "A shutdown or restart is pending; cancel it before {}",
+                    match action {
+                        PowerAction::Lock => "locking",
+                        PowerAction::Sleep => "sleeping",
+                        _ => "hibernating",
+                    }
+                )));
             }
             let replaced = guard.pending.as_ref().map(|pending| pending.action().as_str());
             if delay_seconds == 0 {
@@ -278,7 +302,7 @@ fn execute_power(
                     .map_err(RequestError::failed)?;
                 Ok(json!({
                     "status": "started",
-                    "action": "lock",
+                    "action": action.as_str(),
                     "delaySeconds": 0,
                     "force": false,
                     "replaced": replaced,
@@ -286,15 +310,16 @@ fn execute_power(
             } else {
                 guard.next_generation += 1;
                 let generation = guard.next_generation;
-                guard.pending = Some(Pending::Lock {
+                guard.pending = Some(Pending::Timer {
+                    action,
                     deadline: Instant::now() + Duration::from_secs(delay_seconds),
                     generation,
                 });
                 drop(guard);
-                spawn_lock_timer(Arc::clone(state), delay_seconds, generation);
+                spawn_timer(Arc::clone(state), action, delay_seconds, generation);
                 Ok(json!({
                     "status": "scheduled",
-                    "action": "lock",
+                    "action": action.as_str(),
                     "delaySeconds": delay_seconds,
                     "force": false,
                     "replaced": replaced,
@@ -309,7 +334,7 @@ fn cancel_pending(state: &Mutex<PendingState>) -> Result<Value, RequestError> {
     prune_expired_system(&mut guard);
     match guard.pending.take() {
         None => Ok(json!({ "cancelled": false })),
-        Some(Pending::Lock { .. }) => Ok(json!({ "cancelled": true, "action": "lock" })),
+        Some(Pending::Timer { action, .. }) => Ok(json!({ "cancelled": true, "action": action.as_str() })),
         Some(Pending::System { action, deadline, force }) => {
             // Keep the record until the abort succeeds so status stays truthful
             // if `shutdown /a` reports a failure.
@@ -334,9 +359,9 @@ fn pending_status(state: &Mutex<PendingState>) -> Value {
             "remainingSeconds": remaining_seconds(*deadline),
             "force": force,
         }),
-        Some(Pending::Lock { deadline, .. }) => json!({
+        Some(Pending::Timer { action, deadline, .. }) => json!({
             "pending": true,
-            "action": "lock",
+            "action": action.as_str(),
             "remainingSeconds": remaining_seconds(*deadline),
             "force": false,
         }),
@@ -482,8 +507,51 @@ mod tests {
     }
 
     #[test]
-    fn delayed_lock_has_no_immediate_command() {
-        assert!(build_power_command(PowerAction::Lock, 10, false).is_err());
+    fn delayed_timer_actions_have_no_immediate_command() {
+        for action in [PowerAction::Lock, PowerAction::Sleep, PowerAction::Hibernate] {
+            assert!(build_power_command(action, 10, false).is_err());
+        }
+    }
+
+    #[test]
+    fn hibernate_uses_shutdown_h_without_timeout() {
+        let spec = build_power_command(PowerAction::Hibernate, 0, false).unwrap();
+        assert_eq!(spec.program, "shutdown.exe");
+        assert_eq!(args(&spec), ["/h"]);
+    }
+
+    #[test]
+    fn sleep_uses_set_suspend_state() {
+        let spec = build_power_command(PowerAction::Sleep, 0, false).unwrap();
+        assert_eq!(spec.program, "rundll32.exe");
+        assert_eq!(args(&spec), ["powrprof.dll,SetSuspendState", "0,1,0"]);
+    }
+
+    #[test]
+    fn execute_params_accept_sleep_and_hibernate() {
+        for (name, action) in [("sleep", PowerAction::Sleep), ("hibernate", PowerAction::Hibernate)] {
+            let params: Map<String, Value> = serde_json::from_value(json!({
+                "action": name, "confirmed": true, "delaySeconds": 5, "force": false,
+            }))
+            .unwrap();
+            assert_eq!(parse_execute(Some(&params)).unwrap(), (action, 5, false));
+        }
+    }
+
+    #[test]
+    fn cancel_clears_a_pending_sleep_timer() {
+        let state = Arc::new(Mutex::new(PendingState {
+            pending: Some(Pending::Timer {
+                action: PowerAction::Sleep,
+                deadline: Instant::now() + Duration::from_secs(60),
+                generation: 1,
+            }),
+            next_generation: 1,
+        }));
+        assert_eq!(
+            dispatch("power.cancel", Some(&Map::new()), &state).unwrap(),
+            json!({ "cancelled": true, "action": "sleep" })
+        );
     }
 
     #[test]
@@ -567,13 +635,14 @@ mod tests {
     #[test]
     fn pending_system_operation_rejects_lock_without_changing_schedule() {
         for action in [PowerAction::Shutdown, PowerAction::Restart] {
+          for blocked in ["lock", "sleep", "hibernate"] {
             for delay in [0, 20] {
                 let deadline = Instant::now() + Duration::from_secs(600);
                 let state = Arc::new(Mutex::new(PendingState {
                     pending: Some(Pending::System { action, deadline, force: true }),
                     next_generation: 0,
                 }));
-                let params = json!({"action": "lock", "confirmed": true, "delaySeconds": delay, "force": false});
+                let params = json!({"action": blocked, "confirmed": true, "delaySeconds": delay, "force": false});
                 let error = dispatch("power.execute", params.as_object(), &state).unwrap_err();
                 assert_eq!(error.code, "operation_conflict");
                 assert!(matches!(
@@ -582,13 +651,15 @@ mod tests {
                         if *current == action && *current_deadline == deadline
                 ));
             }
+          }
         }
     }
 
     #[test]
     fn cancel_clears_a_pending_plugin_lock() {
         let state = Arc::new(Mutex::new(PendingState {
-            pending: Some(Pending::Lock {
+            pending: Some(Pending::Timer {
+                action: PowerAction::Lock,
                 deadline: Instant::now() + Duration::from_secs(600),
                 generation: 1,
             }),

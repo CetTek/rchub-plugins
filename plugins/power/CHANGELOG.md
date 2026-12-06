@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Added **sleep** and **hibernate** actions (`power.execute` now accepts `lock`, `sleep`, `hibernate`, `restart`, `shutdown`).
+- Hibernate runs `shutdown.exe /h`; sleep runs `rundll32.exe powrprof.dll,SetSuspendState 0,1,0`. Neither has an OS-side delay (`/h` cannot be combined with `/t`), so, like lock, an optional delay (0..86400 s) is timed by the plugin and is lost if the plugin stops.
+- Pending status/cancel and the `operation_conflict` rule (a pending shutdown/restart blocks lock/sleep/hibernate) cover the new actions.
+- Both UI surfaces gained Sleep and Hibernate cards, localized in Turkish and English.
+
 ## 0.2.4
 
 - Added manifest description and localizedDescriptions (requires desktop app 0.1.2).

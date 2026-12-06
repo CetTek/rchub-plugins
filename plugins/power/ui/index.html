@@ -49,6 +49,36 @@ dialog[open]::backdrop{opacity:1;transition-duration:180ms;transition-timing-fun
 </section>
 <section class="action">
 <div>
+<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+<strong id="sleep-title" data-i18n="sleep">Sleep</strong>
+<p data-i18n="sleepIntro">Put the computer to sleep.</p>
+<div class="controls">
+<div class="delay"><label id="sleep-delay-label" for="delay-sleep" data-i18n="delay">Delay</label>
+<span class="field"><input id="delay-sleep" type="number" min="0" step="1" value="0" inputmode="numeric" aria-labelledby="sleep-title sleep-delay-label" aria-describedby="sleep-hint sleep-error"><select id="unit-sleep" aria-label="Sleep delay unit" data-i18n-aria="sleepUnit"><option value="1" selected data-i18n="seconds">seconds</option><option value="60" data-i18n="minutes">minutes</option></select></span>
+</div>
+</div>
+<p class="hint" id="sleep-hint"></p>
+<p class="hint error" id="sleep-error" hidden></p>
+</div>
+<button type="button" class="secondary" data-action="sleep" data-i18n="sleepAction">Sleep</button>
+</section>
+<section class="action">
+<div>
+<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path d="M8.5 9.5 12 13l3.5-3.5"/><path d="M5 17h14"/><path d="M7 21h10"/></svg>
+<strong id="hibernate-title" data-i18n="hibernate">Hibernate</strong>
+<p data-i18n="hibernateIntro">Save the session to disk and power off.</p>
+<div class="controls">
+<div class="delay"><label id="hibernate-delay-label" for="delay-hibernate" data-i18n="delay">Delay</label>
+<span class="field"><input id="delay-hibernate" type="number" min="0" step="1" value="0" inputmode="numeric" aria-labelledby="hibernate-title hibernate-delay-label" aria-describedby="hibernate-hint hibernate-error"><select id="unit-hibernate" aria-label="Hibernate delay unit" data-i18n-aria="hibernateUnit"><option value="1" selected data-i18n="seconds">seconds</option><option value="60" data-i18n="minutes">minutes</option></select></span>
+</div>
+</div>
+<p class="hint" id="hibernate-hint"></p>
+<p class="hint error" id="hibernate-error" hidden></p>
+</div>
+<button type="button" class="secondary" data-action="hibernate" data-i18n="hibernateAction">Hibernate</button>
+</section>
+<section class="action">
+<div>
 <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 0-2 5"/></svg>
 <strong id="restart-title" data-i18n="restart">Restart</strong>
 <p data-i18n="restartIntro">Restart the computer.</p>
@@ -98,24 +128,26 @@ const locale = document.documentElement.lang;
 const COPY = {
   en: {
     title: 'Power Options', heading: 'Power Options', intro: 'Control the Windows computer running this plugin. Nothing runs until you confirm an action.',
-    lock: 'Lock', restart: 'Restart', shutdown: 'Shut down',
-    lockIntro: 'Lock the current Windows session.', restartIntro: 'Restart the computer. Applications are closed only when Force is selected or a delay is set.', shutdownIntro: 'Turn off the computer. Applications are closed only when Force is selected or a delay is set.',
-    delay: 'Delay', seconds: 'seconds', minutes: 'minutes', lockUnit: 'Lock delay unit', restartUnit: 'Restart delay unit', shutdownUnit: 'Shut down delay unit',
+    lock: 'Lock', sleep: 'Sleep', hibernate: 'Hibernate', restart: 'Restart', shutdown: 'Shut down',
+    lockIntro: 'Lock the current Windows session.', sleepIntro: 'Put the computer to sleep. If hibernation is enabled in Windows, it may hibernate instead.', hibernateIntro: 'Save the session to disk and power off. Requires hibernation to be enabled in Windows.', restartIntro: 'Restart the computer. Applications are closed only when Force is selected or a delay is set.', shutdownIntro: 'Turn off the computer. Applications are closed only when Force is selected or a delay is set.',
+    delay: 'Delay', seconds: 'seconds', minutes: 'minutes', lockUnit: 'Lock delay unit', sleepUnit: 'Sleep delay unit', hibernateUnit: 'Hibernate delay unit', restartUnit: 'Restart delay unit', shutdownUnit: 'Shut down delay unit',
     force: 'Force applications to close', forceAuto: 'Windows applies force automatically when the delay is greater than zero, even if Force is unchecked.',
-    lockAction: 'Lock', restartAction: 'Restart', shutdownAction: 'Shut down',
+    lockAction: 'Lock', sleepAction: 'Sleep', hibernateAction: 'Hibernate', restartAction: 'Restart', shutdownAction: 'Shut down',
     pendingTitle: 'Pending operation', cancelPending: 'Cancel pending operation', noPending: 'No operation scheduled.', cancel: 'Cancel',
-    lockHint: 'Lock delays are timed by this plugin. If the plugin stops or is disabled before the delay ends, the lock is cancelled. Maximum {max} seconds ({hours} hours).',
+    timerHint: 'Delays are timed by this plugin. If the plugin stops or is disabled before the delay ends, the action is cancelled. Maximum {max} seconds ({hours} hours).',
     delayWhole: 'Delay must be a whole number of seconds or minutes.', maxDelay: 'The maximum delay for {label} is {max} seconds.',
-    lockNoun: 'lock', restartNoun: 'restart', shutdownNoun: 'shutdown',
+    lockNoun: 'lock', sleepNoun: 'sleep', hibernateNoun: 'hibernate', restartNoun: 'restart', shutdownNoun: 'shutdown',
     immediately: 'immediately', inDelay: 'in {duration}',
     dialogNow: '{label} this computer now?', dialogLater: '{label} this computer later?',
-    lockSummary: 'The current Windows session will be locked {when}.',
+    lockSummary: 'The current Windows session will be locked {when}.', sleepSummary: 'The computer will go to sleep {when}. Running work is kept in memory.', hibernateSummary: 'The computer will hibernate {when}. The session is saved to disk and the computer powers off.',
     actionSummary: '{label} {when}. Applications may close and unsaved work may be lost.',
     noteForceAuto: 'Windows applies force automatically for delayed shutdowns and restarts, so forced close is in effect even if Force is unchecked.',
     noteForce: 'Applications will be closed without warning and unsaved work may be lost.',
     noteNoForce: 'Force is not selected. Applications are not requested to close forcibly.',
-    noteLockTimer: 'This delay is handled by the plugin. If the plugin stops or is disabled before the delay ends, the lock is cancelled.',
+    noteLockTimer: 'This delay is handled by the plugin. If the plugin stops or is disabled before the delay ends, the action is cancelled.',
     confirmLockNow: 'Lock computer', confirmLockLater: 'Schedule lock',
+    confirmSleepNow: 'Put computer to sleep', confirmSleepLater: 'Schedule sleep',
+    confirmHibernateNow: 'Hibernate computer', confirmHibernateLater: 'Schedule hibernate',
     confirmRestartNow: 'Restart computer', confirmRestartLater: 'Schedule restart',
     confirmShutdownNow: 'Shut down computer', confirmShutdownLater: 'Schedule shutdown',
     scheduling: 'Scheduling operation\u2026', sendingRequest: 'Sending request\u2026',
@@ -132,24 +164,26 @@ const COPY = {
   },
   tr: {
     title: 'Güç Seçenekleri', heading: 'Güç Seçenekleri', intro: 'Bu eklentiyi çalıştıran Windows bilgisayarını kontrol edin. Bir işlemi onaylayana kadar hiçbir şey çalışmaz.',
-    lock: 'Kilitle', restart: 'Yeniden başlat', shutdown: 'Kapat',
-    lockIntro: 'Geçerli Windows oturumunu kilitleyin.', restartIntro: 'Bilgisayar yeniden başlatılır. Uygulamalar yalnızca Zorla seçiliyse ya da gecikme ayarlıysa kapatılır.', shutdownIntro: 'Bilgisayar kapatılır. Uygulamalar yalnızca Zorla seçiliyse ya da gecikme ayarlıysa kapatılır.',
-    delay: 'Gecikme', seconds: 'saniye', minutes: 'dakika', lockUnit: 'Kilitleme gecikme birimi', restartUnit: 'Yeniden başlatma gecikme birimi', shutdownUnit: 'Kapatma gecikme birimi',
+    lock: 'Kilitle', sleep: 'Uyku', hibernate: 'Hazırda beklet', restart: 'Yeniden başlat', shutdown: 'Kapat',
+    lockIntro: 'Geçerli Windows oturumunu kilitleyin.', sleepIntro: 'Bilgisayarı uyku moduna alın. Windows’ta hazırda bekletme etkinse bilgisayar bunun yerine hazırda bekletilebilir.', hibernateIntro: 'Oturumu diske kaydedip bilgisayarı kapatın. Windows’ta hazırda bekletmenin etkin olması gerekir.', restartIntro: 'Bilgisayar yeniden başlatılır. Uygulamalar yalnızca Zorla seçiliyse ya da gecikme ayarlıysa kapatılır.', shutdownIntro: 'Bilgisayar kapatılır. Uygulamalar yalnızca Zorla seçiliyse ya da gecikme ayarlıysa kapatılır.',
+    delay: 'Gecikme', seconds: 'saniye', minutes: 'dakika', lockUnit: 'Kilitleme gecikme birimi', sleepUnit: 'Uyku gecikme birimi', hibernateUnit: 'Hazırda bekletme gecikme birimi', restartUnit: 'Yeniden başlatma gecikme birimi', shutdownUnit: 'Kapatma gecikme birimi',
     force: 'Uygulamaları kapatmaya zorla', forceAuto: 'Gecikme sıfırdan büyükse Windows, Zorla seçili olmasa bile uygulamaları kapatmaya zorlar.',
-    lockAction: 'Kilitle', restartAction: 'Yeniden başlat', shutdownAction: 'Bilgisayarı kapat',
+    lockAction: 'Kilitle', sleepAction: 'Uykuya al', hibernateAction: 'Hazırda beklet', restartAction: 'Yeniden başlat', shutdownAction: 'Bilgisayarı kapat',
     pendingTitle: 'Bekleyen işlem', cancelPending: 'Bekleyen işlemi iptal et', noPending: 'Zamanlanmış işlem yok.', cancel: 'Vazgeç',
-    lockHint: 'Kilitleme gecikmesi bu eklenti tarafından yönetilir. Gecikme bitmeden eklenti durursa veya devre dışı bırakılırsa kilitleme iptal edilir. En fazla {max} saniye ({hours} saat).',
+    timerHint: 'Gecikme bu eklenti tarafından yönetilir. Gecikme bitmeden eklenti durursa veya devre dışı bırakılırsa işlem iptal edilir. En fazla {max} saniye ({hours} saat).',
     delayWhole: 'Gecikme tam sayı saniye veya dakika olmalıdır.', maxDelay: 'En fazla gecikme {max} saniyedir.',
-    lockNoun: 'kilitleme', restartNoun: 'yeniden başlatma', shutdownNoun: 'kapatma',
+    lockNoun: 'kilitleme', sleepNoun: 'uyku', hibernateNoun: 'hazırda bekletme', restartNoun: 'yeniden başlatma', shutdownNoun: 'kapatma',
     immediately: 'hemen', inDelay: '{duration} içinde',
     dialogNow: '{label} işlemi şimdi yapılsın mı?', dialogLater: '{label} işlemi daha sonra yapılsın mı?',
-    lockSummary: 'Geçerli Windows oturumu {when} kilitlenecek.',
+    lockSummary: 'Geçerli Windows oturumu {when} kilitlenecek.', sleepSummary: 'Bilgisayar {when} uykuya geçecek. Çalışmalar bellekte tutulur.', hibernateSummary: 'Bilgisayar {when} hazırda bekletilecek. Oturum diske kaydedilir ve bilgisayar kapanır.',
     actionSummary: '{label} işlemi {when} uygulanacak. Uygulamalar kapanabilir ve kaydedilmemiş çalışmalar kaybolabilir.',
     noteForceAuto: 'Gecikmeli kapatma ve yeniden başlatmalarda Windows zorlamayı kendisi uygular; bu nedenle Zorla seçili olmasa da zorla kapatma etkindir.',
     noteForce: 'Uygulamalar uyarı verilmeden kapatılacak ve kaydedilmemiş çalışmalar kaybolabilir.',
     noteNoForce: 'Zorla seçili değil. Uygulamaların zorla kapatılması istenmez.',
-    noteLockTimer: 'Bu gecikme eklenti tarafından yönetilir. Gecikme bitmeden eklenti durursa veya devre dışı bırakılırsa kilitleme iptal edilir.',
+    noteLockTimer: 'Bu gecikme eklenti tarafından yönetilir. Gecikme bitmeden eklenti durursa veya devre dışı bırakılırsa işlem iptal edilir.',
     confirmLockNow: 'Bilgisayarı kilitle', confirmLockLater: 'Kilitlemeyi zamanla',
+    confirmSleepNow: 'Bilgisayarı uykuya al', confirmSleepLater: 'Uykuyu zamanla',
+    confirmHibernateNow: 'Bilgisayarı hazırda beklet', confirmHibernateLater: 'Hazırda bekletmeyi zamanla',
     confirmRestartNow: 'Bilgisayarı yeniden başlat', confirmRestartLater: 'Yeniden başlatmayı zamanla',
     confirmShutdownNow: 'Bilgisayarı kapat', confirmShutdownLater: 'Kapatmayı zamanla',
     scheduling: 'İşlem zamanlanıyor\u2026', sendingRequest: 'İstek gönderiliyor\u2026',
@@ -189,7 +223,8 @@ function describe(error) {
 }
 localize();
 
-const MAX_DELAY = {lock: 86400, restart: 315360000, shutdown: 315360000};
+const TIMER_ACTIONS = ['lock', 'sleep', 'hibernate'];
+const MAX_DELAY = {lock: 86400, sleep: 86400, hibernate: 86400, restart: 315360000, shutdown: 315360000};
 const dialog = document.getElementById('confirmation');
 const status = document.getElementById('status');
 const pendingStatus = document.getElementById('pending-status');
@@ -203,7 +238,7 @@ let pendingBusy = false;
 let pending = null;
 let pendingDeadline = 0;
 
-document.getElementById('lock-hint').textContent = t('lockHint', {max: n(86400), hours: n(24)});
+TIMER_ACTIONS.forEach(action => { document.getElementById(`${action}-hint`).textContent = t('timerHint', {max: n(86400), hours: n(24)}); });
 
 function hasBridge() {
   return window.RCHub && typeof window.RCHub.request === 'function';
@@ -235,7 +270,7 @@ function readConfig(action) {
 }
 
 function syncForceHint(action) {
-  if (action === 'lock') return;
+  if (TIMER_ACTIONS.includes(action)) return;
   const config = readConfig(action);
   const hint = document.getElementById(`${action}-hint`);
   hint.hidden = Boolean(config.error) || !(config.delaySeconds > 0);
@@ -266,26 +301,26 @@ function buildDialog(config) {
   document.getElementById('dialog-title').textContent = config.delaySeconds === 0
     ? t('dialogNow', {label})
     : t('dialogLater', {label});
-  const summary = config.action === 'lock'
-    ? t('lockSummary', {when: describeDelay(config.delaySeconds)})
+  const timed = TIMER_ACTIONS.includes(config.action);
+  const summary = timed
+    ? t(config.action + 'Summary', {when: describeDelay(config.delaySeconds)})
     : t('actionSummary', {label, when: describeDelay(config.delaySeconds)});
   document.getElementById('dialog-summary').textContent = summary;
   const notes = [];
-  if (config.action !== 'lock' && config.delaySeconds > 0) {
+  if (!timed && config.delaySeconds > 0) {
     notes.push(t('noteForceAuto'));
-  } else if (config.action !== 'lock' && config.force) {
+  } else if (!timed && config.force) {
     notes.push(t('noteForce'));
-  } else if (config.action !== 'lock') {
+  } else if (!timed) {
     notes.push(t('noteNoForce'));
   }
-  if (config.action === 'lock' && config.delaySeconds > 0) {
+  if (timed && config.delaySeconds > 0) {
     notes.push(t('noteLockTimer'));
   }
   dialogNote.textContent = notes.join('\n\n');
   dialogNote.hidden = notes.length === 0;
-  if (config.action === 'lock') confirmButton.textContent = t(config.delaySeconds === 0 ? 'confirmLockNow' : 'confirmLockLater');
-  else if (config.action === 'restart') confirmButton.textContent = t(config.delaySeconds === 0 ? 'confirmRestartNow' : 'confirmRestartLater');
-  else confirmButton.textContent = t(config.delaySeconds === 0 ? 'confirmShutdownNow' : 'confirmShutdownLater');
+  const cap = config.action.charAt(0).toUpperCase() + config.action.slice(1);
+  confirmButton.textContent = t(`confirm${cap}${config.delaySeconds === 0 ? 'Now' : 'Later'}`);
 }
 
 actionButtons.forEach(button => button.addEventListener('click', () => {
@@ -315,8 +350,8 @@ actionButtons.forEach(button => button.addEventListener('click', () => {
   });
   document.getElementById(`force-${action}`).addEventListener('change', () => syncForceHint(action));
 });
-document.getElementById('unit-lock').addEventListener('change', () => syncMax('lock'));
-['lock', 'restart', 'shutdown'].forEach(action => {
+TIMER_ACTIONS.forEach(action => document.getElementById(`unit-${action}`).addEventListener('change', () => syncMax(action)));
+TIMER_ACTIONS.concat(['restart', 'shutdown']).forEach(action => {
   const input = document.getElementById(`delay-${action}`);
   const error = document.getElementById(`${action}-error`);
   const clearError = () => {
@@ -327,7 +362,7 @@ document.getElementById('unit-lock').addEventListener('change', () => syncMax('l
   input.addEventListener('input', clearError);
   document.getElementById(`unit-${action}`).addEventListener('change', clearError);
 });
-['lock', 'restart', 'shutdown'].forEach(syncMax);
+TIMER_ACTIONS.concat(['restart', 'shutdown']).forEach(syncMax);
 
 document.getElementById('cancel').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', () => { selected = null; });
@@ -399,7 +434,7 @@ function renderPending() {
     pendingStatus.textContent = t('noPending');
   } else {
     const remaining = Math.max(0, Math.ceil((pendingDeadline - Date.now()) / 1000));
-    const lockNote = pending.action === 'lock' ? t('lockNote') : '';
+    const lockNote = TIMER_ACTIONS.includes(pending.action) ? t('lockNote') : '';
     pendingStatus.textContent = t('pendingLine', {label: t(pending.action), duration: formatDuration(remaining), lockNote});
   }
   updateControls();
