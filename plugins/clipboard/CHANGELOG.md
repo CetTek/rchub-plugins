@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 - 2026-12-20
+
+- Simplified technical error and status text for end users (Turkish and English).
+
 ## 0.3.0
 
 - Added bounded PNG, JPEG and WebP image writes and the `blobMethods` declaration; requires a compatible host.

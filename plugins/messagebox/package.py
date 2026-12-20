@@ -19,7 +19,7 @@ def main():
     target = HERE / 'target'
     subprocess.run(['cargo', 'build', '--release', '--target', host, '--target-dir', str(target), '--manifest-path', str(HERE / 'Cargo.toml')], check=True)
     entry = 'bin/rchub-messagebox-plugin.exe'
-    manifest = {"id": "rchub.messagebox", "name": "Message Box", "localizedNames": {"tr": "Mesaj Kutusu", "en": "Message Box"}, "description": "Show or speak a message on your computer.", "localizedDescriptions": {"tr": "Bilgisayarda mesaj göster veya seslendir.", "en": "Show or speak a message on your computer."}, "version": "0.1.0", "icon": "ui/icon.svg", "protocol": 2, "entrypoints": {"windows-x86_64": entry}, "ui": {"desktop": "ui/desktop/index.html", "android": "ui/android/index.html"}}
+    manifest = {"id": "rchub.messagebox", "name": "Message Box", "localizedNames": {"tr": "Mesaj Kutusu", "en": "Message Box"}, "description": "Show or speak a message on your computer.", "localizedDescriptions": {"tr": "Bilgisayarda mesaj göster veya seslendir.", "en": "Show or speak a message on your computer."}, "version": "0.1.1", "icon": "ui/icon.svg", "protocol": 2, "entrypoints": {"windows-x86_64": entry}, "ui": {"desktop": "ui/desktop/index.html", "android": "ui/android/index.html"}}
     destination = HERE / 'messagebox-plugin-windows-x86_64.zip'
     with zipfile.ZipFile(destination, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))

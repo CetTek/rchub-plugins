@@ -26,6 +26,7 @@ jobs:
             plugins/web-browser
             plugins/messagebox
             plugins/apps
+            plugins/display-audio
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-python@v5

@@ -212,11 +212,11 @@
       en: {
         heading: 'App Manager', sections: 'App Manager sections', refresh: 'Refresh', open: 'Open',
         background: 'Background', launch: 'Launch', showSystem: 'Show system processes', more: 'Load more',
-        target: 'Exe name or full path', hint: 'For example, charmap.exe or C:\\Windows\\System32\\charmap.exe.',
+        target: 'App name or path', hint: 'For example, charmap.exe or C:\\Windows\\System32\\charmap.exe.',
         searchProcesses: 'Search processes', searchApps: 'Search installed apps',
         typeToSearch: 'Type to search installed apps.',
         loading: 'Loading…', noWindows: 'No open app windows.', noProcesses: 'No matching processes.',
-        noApps: 'No matching installed apps.', bridgeUnavailable: 'The RCHub bridge is unavailable.',
+        noApps: 'No matching installed apps.', bridgeUnavailable: 'Cannot connect to RCHub right now.',
         retry: 'Retry', foreground: 'Foreground', minimized: 'Minimized', maximized: 'Maximized',
         protectedBadge: 'Protected', focus: 'Bring to front', minimize: 'Minimize', maximize: 'Maximize',
         restore: 'Restore', back: 'Send to back', close: 'Close', force: 'Force close',
@@ -240,11 +240,11 @@
       tr: {
         heading: 'Uygulama Yöneticisi', sections: 'Uygulama Yöneticisi bölümleri', refresh: 'Yenile', open: 'Açık',
         background: 'Arka plan', launch: 'Başlat', showSystem: 'Sistem işlemlerini göster', more: 'Daha fazla yükle',
-        target: 'Exe adı veya tam yol', hint: 'Örneğin charmap.exe veya C:\\Windows\\System32\\charmap.exe.',
+        target: 'Uygulama adı veya dosya yolu', hint: 'Örneğin charmap.exe veya C:\\Windows\\System32\\charmap.exe.',
         searchProcesses: 'İşlemlerde ara', searchApps: 'Kurulu uygulamalarda ara',
         typeToSearch: 'Kurulu uygulamaları aramak için yazın.',
         loading: 'Yükleniyor…', noWindows: 'Açık uygulama penceresi yok.', noProcesses: 'Eşleşen işlem yok.',
-        noApps: 'Eşleşen kurulu uygulama yok.', bridgeUnavailable: 'RCHub köprüsü kullanılamıyor.',
+        noApps: 'Eşleşen kurulu uygulama yok.', bridgeUnavailable: "RCHub'a şu an bağlanılamıyor.",
         retry: 'Tekrar dene', foreground: 'Önde', minimized: 'Küçültüldü', maximized: 'Ekranı kaplıyor',
         protectedBadge: 'Korumalı', focus: 'Öne getir', minimize: 'Küçült', maximize: 'Ekranı kapla',
         restore: 'Geri yükle', back: 'Arkaya gönder', close: 'Kapat', force: 'Zorla kapat',
@@ -617,7 +617,7 @@
         node: row.node, disclose,
         update(group) {
           current = group;
-          const meta = '×' + number.format(group.count) + ' · ' + memory.format(group.memoryBytes / 1048576) + ' MiB';
+          const meta = '×' + number.format(group.count) + ' · ' + memory.format(group.memoryBytes / 1048576) + ' MB';
           row.details(group.name, meta, group.name, group.protected ? ['protectedBadge'] : [], group.iconKey);
           disclose();
         }

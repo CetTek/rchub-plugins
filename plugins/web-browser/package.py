@@ -30,7 +30,7 @@ def main():
         "localizedNames": {"tr": "Web Tarayıcı", "en": "Web Browser"},
         "description": "Open a link in the computer's browser.",
         "localizedDescriptions": {"tr": "Bağlantıyı bilgisayarın tarayıcısında aç.", "en": "Open a link in the computer's browser."},
-        "version": "0.1.3",
+        "version": "0.1.4",
         "icon": "ui/icon.svg",
         "protocol": 2,
         "entrypoints": {key: entrypoint},

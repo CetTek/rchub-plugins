@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 - 2026-12-20
+
+- Simplified technical error and status text for end users (Turkish and English).
+
 ## 0.3.0
 
 - Added **sleep** and **hibernate** actions (`power.execute` now accepts `lock`, `sleep`, `hibernate`, `restart`, `shutdown`).

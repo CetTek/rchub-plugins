@@ -46,7 +46,7 @@ def main():
             "tr": "Bilgisayarınızdaki pencereleri ve işlemleri yönetin, uygulama başlatın.",
             "en": "Manage windows and processes, and launch apps on your PC.",
         },
-        "version": "0.1.0",
+        "version": "0.1.1",
         "icon": "ui/icon.svg",
         "protocol": 2,
         "entrypoints": {"windows-x86_64": entry},

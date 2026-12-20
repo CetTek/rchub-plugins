@@ -12,6 +12,7 @@ Official plugins for RCHub, the remote PC control app. The desktop app downloads
 | Web Browser | `rchub.web-browser` | Open a link in the computer's default browser |
 | Message Box | `rchub.messagebox` | Show a message on the computer and/or read it aloud (system voice or Google online voice) |
 | App Manager | `rchub.apps` | Manage windows and processes, and launch apps on the computer |
+| Display & Audio | `rchub.display-audio` | Monitors, brightness and audio devices |
 
 All plugins target Windows x86-64 for now.
 

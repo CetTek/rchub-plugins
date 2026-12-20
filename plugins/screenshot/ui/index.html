@@ -34,28 +34,28 @@ const COPY = {
     openLabel: 'Open screenshot full screen', openHint: 'Tap to enlarge', viewerLabel: 'Screenshot viewer', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset', close: 'Close',
     capture: 'Capture', initial: 'Select Capture to take a screenshot.', capturing: 'Capturing\u2026',
     previewLabel: 'Latest screenshot', imageAlt: "Latest capture of the computer's primary display",
-    captured: 'Screenshot captured. It may contain sensitive information.',
+    captured: 'Screenshot captured.',
     dimensions: '{width} \u00d7 {height} pixels (display: {originalWidth} \u00d7 {originalHeight})',
     invalidResponse: 'Invalid screenshot response.', captureFailed: 'Unable to capture screenshot: {detail}',
-    bridgeUnavailable: 'Plugin bridge is unavailable.', 'error.invalid_params': 'The request parameters were not valid.',
+    bridgeUnavailable: 'Cannot connect to RCHub right now.', 'error.invalid_params': 'Could not send this request.',
     'error.method_not_found': 'This operation is not supported.', 'error.captureGeneric': 'The display could not be captured.',
-    'error.noDisplay': 'No primary display is available.', 'error.tooLarge': 'The screenshot could not be encoded within the size limit.',
+    'error.noDisplay': 'No primary display is available.', 'error.tooLarge': 'Could not save the screenshot within the size limit.',
     'error.enumerate': 'The displays could not be listed.', 'error.capture': 'The display could not be captured.',
-    'error.encode': 'The screenshot could not be encoded.', 'error.generic': 'Unknown error.'
+    'error.encode': 'Could not save the screenshot.', 'error.generic': 'Unknown error.'
   },
   tr: {
     title: 'Ekran Görüntüsü', heading: 'Ekran Görüntüsü', intro: 'Bilgisayarın birincil ekranının küçültülmüş bir görüntüsünü yakalayın.',
     openLabel: 'Ekran görüntüsünü tam ekran aç', openHint: 'Büyütmek için dokunun', viewerLabel: 'Ekran görüntüsü görüntüleyici', zoomIn: 'Yakınlaştır', zoomOut: 'Uzaklaştır', reset: 'Sıfırla', close: 'Kapat',
     capture: 'Yakala', initial: 'Ekran görüntüsü almak için Yakala\u2019yı seçin.', capturing: 'Yakalanıyor\u2026',
     previewLabel: 'Son ekran görüntüsü', imageAlt: 'Bilgisayarın birincil ekranının son görüntüsü',
-    captured: 'Ekran görüntüsü yakalandı. Hassas bilgiler içerebilir.',
+    captured: 'Ekran görüntüsü alındı.',
     dimensions: '{width} \u00d7 {height} piksel (ekran: {originalWidth} \u00d7 {originalHeight})',
     invalidResponse: 'Geçersiz ekran görüntüsü yanıtı.', captureFailed: 'Ekran görüntüsü alınamadı: {detail}',
-    bridgeUnavailable: 'Eklenti köprüsü kullanılamıyor.', 'error.invalid_params': 'İstek parametreleri geçersiz.',
+    bridgeUnavailable: "RCHub'a şu an bağlanılamıyor.", 'error.invalid_params': 'Bu istek gönderilemedi.',
     'error.method_not_found': 'İstenen işlem desteklenmiyor.', 'error.captureGeneric': 'Ekran görüntüsü alınamadı.',
     'error.noDisplay': 'Birincil ekran bulunamadı.', 'error.tooLarge': 'Ekran görüntüsü boyut sınırına sığdırılamadı.',
     'error.enumerate': 'Ekranlar listelenemedi.', 'error.capture': 'Ekran yakalanamadı.',
-    'error.encode': 'Ekran görüntüsü kodlanamadı.', 'error.generic': 'İşlem tamamlanamadı.', failedDetail: 'İşlem tamamlanamadı: {detail}'
+    'error.encode': 'Ekran görüntüsü oluşturulamadı.', 'error.generic': 'İşlem tamamlanamadı.', failedDetail: 'İşlem tamamlanamadı: {detail}'
   }
 };
 const t = (key, vars) => {

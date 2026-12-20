@@ -30,7 +30,7 @@ dialog[open]::backdrop{opacity:1;transition-duration:180ms;transition-timing-fun
 </head>
 <body>
 <main>
-<header><h1 data-i18n="heading">Power Options</h1><p data-i18n="intro">Control the Windows computer running this plugin. Nothing runs until you confirm an action.</p></header>
+<header><h1 data-i18n="heading">Power Options</h1><p data-i18n="intro">Control the Windows computer running this plugin.</p></header>
 <div class="actions">
 <section class="action">
 <div>
@@ -127,7 +127,7 @@ document.documentElement.lang = window.RCHub && window.RCHub.locale === 'tr' ? '
 const locale = document.documentElement.lang;
 const COPY = {
   en: {
-    title: 'Power Options', heading: 'Power Options', intro: 'Control the Windows computer running this plugin. Nothing runs until you confirm an action.',
+    title: 'Power Options', heading: 'Power Options', intro: 'Control the Windows computer running this plugin.',
     lock: 'Lock', sleep: 'Sleep', hibernate: 'Hibernate', restart: 'Restart', shutdown: 'Shut down',
     lockIntro: 'Lock the current Windows session.', sleepIntro: 'Put the computer to sleep. If hibernation is enabled in Windows, it may hibernate instead.', hibernateIntro: 'Save the session to disk and power off. Requires hibernation to be enabled in Windows.', restartIntro: 'Restart the computer. Applications are closed only when Force is selected or a delay is set.', shutdownIntro: 'Turn off the computer. Applications are closed only when Force is selected or a delay is set.',
     delay: 'Delay', seconds: 'seconds', minutes: 'minutes', lockUnit: 'Lock delay unit', sleepUnit: 'Sleep delay unit', hibernateUnit: 'Hibernate delay unit', restartUnit: 'Restart delay unit', shutdownUnit: 'Shut down delay unit',
@@ -151,19 +151,19 @@ const COPY = {
     confirmRestartNow: 'Restart computer', confirmRestartLater: 'Schedule restart',
     confirmShutdownNow: 'Shut down computer', confirmShutdownLater: 'Schedule shutdown',
     scheduling: 'Scheduling operation\u2026', sendingRequest: 'Sending request\u2026',
-    scheduled: '{label} scheduled {when}. The final result cannot be confirmed here.',
-    started: 'Operation started. The final result cannot be confirmed here.',
+    scheduled: '{label} scheduled {when}.',
+    started: 'Operation started.',
     requestFailed: 'Request error: {detail}\nThe operation may still have started; do not retry automatically.',
     cancelling: 'Cancelling pending operation\u2026', cancelled: 'Pending operation cancelled.', nothingToCancel: 'No pending operation to cancel.', cancelFailed: 'Cancel failed: {detail}',
     pendingLine: '{label} pending \u2014 {duration} remaining.{lockNote}', lockNote: ' The timer runs only while this plugin is running.',
     pendingUnavailable: 'Pending status is unavailable.',
     unitDayOne: 'day', unitDayOther: 'days', unitHourOne: 'hour', unitHourOther: 'hours', unitMinuteOne: 'minute', unitMinuteOther: 'minutes', unitSecondOne: 'second', unitSecondOther: 'seconds',
-    bridgeUnavailable: 'Plugin bridge is unavailable.', 'error.operation_failed': 'The operation could not be started or cancelled.',
-    'error.operation_conflict': 'A shutdown or restart is already pending; cancel it first.', 'error.invalid_params': 'The request parameters were not valid.',
+    bridgeUnavailable: 'Cannot connect to RCHub right now.', 'error.operation_failed': 'The operation could not be started or cancelled.',
+    'error.operation_conflict': 'A shutdown or restart is already pending; cancel it first.', 'error.invalid_params': 'Could not send this request.',
     'error.method_not_found': 'This operation is not supported.', 'error.generic': 'Unknown error.'
   },
   tr: {
-    title: 'Güç Seçenekleri', heading: 'Güç Seçenekleri', intro: 'Bu eklentiyi çalıştıran Windows bilgisayarını kontrol edin. Bir işlemi onaylayana kadar hiçbir şey çalışmaz.',
+    title: 'Güç Seçenekleri', heading: 'Güç Seçenekleri', intro: 'Bu eklentiyi çalıştıran Windows bilgisayarını kontrol edin.',
     lock: 'Kilitle', sleep: 'Uyku', hibernate: 'Hazırda beklet', restart: 'Yeniden başlat', shutdown: 'Kapat',
     lockIntro: 'Geçerli Windows oturumunu kilitleyin.', sleepIntro: 'Bilgisayarı uyku moduna alın. Windows’ta hazırda bekletme etkinse bilgisayar bunun yerine hazırda bekletilebilir.', hibernateIntro: 'Oturumu diske kaydedip bilgisayarı kapatın. Windows’ta hazırda bekletmenin etkin olması gerekir.', restartIntro: 'Bilgisayar yeniden başlatılır. Uygulamalar yalnızca Zorla seçiliyse ya da gecikme ayarlıysa kapatılır.', shutdownIntro: 'Bilgisayar kapatılır. Uygulamalar yalnızca Zorla seçiliyse ya da gecikme ayarlıysa kapatılır.',
     delay: 'Gecikme', seconds: 'saniye', minutes: 'dakika', lockUnit: 'Kilitleme gecikme birimi', sleepUnit: 'Uyku gecikme birimi', hibernateUnit: 'Hazırda bekletme gecikme birimi', restartUnit: 'Yeniden başlatma gecikme birimi', shutdownUnit: 'Kapatma gecikme birimi',
@@ -187,15 +187,15 @@ const COPY = {
     confirmRestartNow: 'Bilgisayarı yeniden başlat', confirmRestartLater: 'Yeniden başlatmayı zamanla',
     confirmShutdownNow: 'Bilgisayarı kapat', confirmShutdownLater: 'Kapatmayı zamanla',
     scheduling: 'İşlem zamanlanıyor\u2026', sendingRequest: 'İstek gönderiliyor\u2026',
-    scheduled: '{label} işlemi {when} zamanlandı. Kesin sonuç burada doğrulanamaz.',
-    started: 'İşlem başlatıldı. Kesin sonuç burada doğrulanamaz.',
+    scheduled: '{label} işlemi {when} zamanlandı.',
+    started: 'İşlem başlatıldı.',
     requestFailed: 'İstek hatası: {detail}\nİşlem yine de başlamış olabilir; otomatik olarak yeniden denemeyin.',
     cancelling: 'Bekleyen işlem iptal ediliyor\u2026', cancelled: 'Bekleyen işlem iptal edildi.', nothingToCancel: 'İptal edilecek bekleyen işlem yok.', cancelFailed: 'İptal başarısız: {detail}',
     pendingLine: '{label} bekliyor \u2014 {duration} kaldı.{lockNote}', lockNote: ' Zamanlayıcı yalnızca eklenti çalışırken işler.',
     pendingUnavailable: 'Bekleyen durum kullanılamıyor.',
     unitDayOne: 'gün', unitDayOther: 'gün', unitHourOne: 'saat', unitHourOther: 'saat', unitMinuteOne: 'dakika', unitMinuteOther: 'dakika', unitSecondOne: 'saniye', unitSecondOther: 'saniye',
-    bridgeUnavailable: 'Eklenti köprüsü kullanılamıyor.', 'error.operation_failed': 'İşlem başlatılamadı veya iptal edilemedi.',
-    'error.operation_conflict': 'Zaten bekleyen bir kapatma veya yeniden başlatma var; önce onu iptal edin.', 'error.invalid_params': 'İstek parametreleri geçersiz.',
+    bridgeUnavailable: "RCHub'a şu an bağlanılamıyor.", 'error.operation_failed': 'İşlem başlatılamadı veya iptal edilemedi.',
+    'error.operation_conflict': 'Zaten bekleyen bir kapatma veya yeniden başlatma var; önce onu iptal edin.', 'error.invalid_params': 'Bu istek gönderilemedi.',
     'error.method_not_found': 'İstenen işlem desteklenmiyor.', 'error.generic': 'İşlem tamamlanamadı.', failedDetail: 'İşlem tamamlanamadı: {detail}'
   }
 };

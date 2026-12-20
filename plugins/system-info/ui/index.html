@@ -339,7 +339,7 @@
       </span>
       <div class="titles">
         <h1 id="title">System Info</h1>
-        <p class="subtitle" id="subtitle">A manual snapshot of this computer’s hardware and operating system.</p>
+        <p class="subtitle" id="subtitle">Overview of this computer. Refresh to update.</p>
       </div>
     </div>
     <button class="refresh" id="refresh" type="button" aria-busy="false">
@@ -410,7 +410,7 @@
             <path d="m3 13 9 5 9-5"></path>
           </svg>
         </span>
-        <span class="row-label" id="arch-label">Architecture</span>
+        <span class="row-label" id="arch-label">System type</span>
         <span class="row-value" id="arch-value">—</span>
       </li>
       <li class="row">
@@ -433,7 +433,7 @@
             <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
           </svg>
         </span>
-        <span class="row-label" id="cores-label">Logical cores</span>
+        <span class="row-label" id="cores-label">Cores</span>
         <span class="row-value" id="cores-value">—</span>
       </li>
     </ul>
@@ -451,7 +451,7 @@
   const COPY = {
     en: {
       title: 'System Info',
-      subtitle: 'A manual snapshot of this computer’s hardware and operating system.',
+      subtitle: 'Overview of this computer. Refresh to update.',
       refresh: 'Refresh',
       memory: 'Memory',
       used: 'Used',
@@ -466,21 +466,21 @@
       usageHigh: 'High memory usage',
       details: 'Details',
       os: 'Operating system',
-      architecture: 'Architecture',
+      architecture: 'System type',
       processor: 'Processor',
-      cores: 'Logical cores',
+      cores: 'Cores',
       unavailable: 'Unavailable',
       loading: 'Loading system information…',
       updated: 'Snapshot captured at {time}.',
       snapshot: 'Captured {time}',
       loadError: 'Could not load system information: {error}',
       refreshError: 'Refresh failed: {error} Showing the snapshot from {time}.',
-      bridge: 'Plugin bridge is unavailable.',
+      bridge: 'Cannot connect to RCHub right now.',
       invalidResponse: 'The plugin returned an unexpected response.'
     },
     tr: {
       title: 'Sistem Bilgisi',
-      subtitle: 'Bu bilgisayarın donanım ve işletim sistemi bilgilerinin anlık görüntüsü; yenileyene kadar değişmez.',
+      subtitle: 'Bu bilgisayarın özeti. Güncellemek için yenileyin.',
       refresh: 'Yenile',
       memory: 'Bellek',
       used: 'Kullanılan',
@@ -495,16 +495,16 @@
       usageHigh: 'Yüksek bellek kullanımı',
       details: 'Ayrıntılar',
       os: 'İşletim sistemi',
-      architecture: 'Mimari',
+      architecture: 'Sistem türü',
       processor: 'İşlemci',
-      cores: 'Mantıksal çekirdek',
+      cores: 'Çekirdek',
       unavailable: 'Kullanılamıyor',
       loading: 'Sistem bilgisi yükleniyor…',
       updated: 'Anlık görüntü {time} itibarıyla alındı.',
       snapshot: 'Alındı: {time}',
       loadError: 'Sistem bilgisi yüklenemedi: {error}',
       refreshError: 'Yenileme başarısız: {error} Son anlık görüntü gösteriliyor ({time}).',
-      bridge: 'Eklenti köprüsü kullanılamıyor.',
+      bridge: "RCHub'a şu an bağlanılamıyor.",
       invalidResponse: 'Eklenti beklenmeyen bir yanıt döndürdü.'
     }
   };
@@ -573,7 +573,7 @@
 
   const formatBytes = bytes => {
     if (!Number.isFinite(bytes) || bytes < 0) return null;
-    return numberFormat.format(bytes / 1073741824) + ' GiB';
+    return numberFormat.format(bytes / 1073741824) + ' GB';
   };
 
   const setState = (state, message) => {

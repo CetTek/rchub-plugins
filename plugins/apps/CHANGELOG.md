@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-20
+
+- Simplified technical error and status text for end users (Turkish and English).
+
 ## [0.1.0]
 
 - Added window controls and grouped process management with system filtering and process identity checks.

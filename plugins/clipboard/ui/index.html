@@ -8,7 +8,7 @@
 </style>
 </head>
 <body><main>
-<h1 data-i18n="heading">Clipboard</h1><p data-i18n="intro">Read or replace the computer's clipboard text. Nothing is transferred until you choose an action.</p>
+<h1 data-i18n="heading">Clipboard</h1><p data-i18n="intro">Read or update your computer's clipboard.</p>
 <label for="text" data-i18n="textLabel">Text</label><textarea id="text" spellcheck="false" aria-describedby="limit"></textarea>
 <div class="meta"><span id="limit"></span><span id="count"></span></div>
 <div class="actions"><button id="read" class="secondary" type="button" data-i18n="readAction">Read from computer</button><button id="copy" class="secondary" type="button" hidden aria-label="Copy text to this device's clipboard" data-i18n-aria="copyLabel"><span data-i18n="copyAction">Copy</span></button><button id="write" type="button" data-i18n="writeAction">Write to computer</button></div>
@@ -23,16 +23,16 @@ const locale = document.documentElement.lang;
 const COPY = {
   en: {
     title: 'Clipboard', heading: 'Clipboard',
-    intro: "Read or replace the computer's clipboard text. Nothing is transferred until you choose an action.",
+    intro: "Read or update your computer's clipboard.",
     textLabel: 'Text', readAction: 'Read from computer', copyAction: 'Copy', copyLabel: "Copy text to this device's clipboard", writeAction: 'Write to computer',
-    limit: 'Maximum {max} UTF-8 bytes. NUL characters are not supported.', count: '{bytes} / {max} bytes',
+    limit: '', count: '{kb} / 256 KB',
     working: 'Working\u2026', readSuccess: 'Read from the computer clipboard.', readCopied: 'Read from the computer clipboard. Copied to this device\u2019s clipboard.',
     readCopyFailed: 'Read from the computer clipboard. Copying to this device failed \u2014 use Copy.',
     copyFailed: 'Copy failed: {detail}', writeSuccess: 'Computer clipboard updated.', writeFailed: 'Write failed: {detail}',
     readFailed: 'Read failed: {detail}', noText: 'There is no text to copy.', copied: 'Copied to this device\u2019s clipboard.',
-    tooLarge: 'Text must be at most {max} UTF-8 bytes and cannot contain NUL.', bridgeUnavailable: 'Plugin bridge is unavailable.',
-    'error.too_large': 'The text exceeds the {max} UTF-8 byte limit.', 'error.clipboard_unavailable': 'The clipboard could not be accessed.',
-    'error.clipboard_write_failed': 'The text could not be written to this device\u2019s clipboard.', 'error.invalid_params': 'The request parameters were not valid.',
+    tooLarge: 'Text is too long (max 256 KB) or contains unsupported characters.', bridgeUnavailable: 'Cannot connect to RCHub right now.',
+    'error.too_large': 'Text is too long (max 256 KB).', 'error.clipboard_unavailable': 'The clipboard could not be accessed.',
+    'error.clipboard_write_failed': 'The text could not be written to this device\u2019s clipboard.', 'error.invalid_params': 'Could not send this request.',
     'error.transfer_limit': 'Too many transfers are active. Try again later.', 'error.transfer_unavailable': 'A transfer could not be started.',
     'error.method_not_found': 'This operation is not supported.', 'error.invalid_response': 'The computer returned an unexpected clipboard response.', 'error.generic': 'Unknown error.',
     imageHeading: 'Image', imageIntro: "Send a photo from this device's gallery, or an image you copied, to the computer's clipboard. Up to 25 MB; larger images are resized.",
@@ -44,23 +44,23 @@ const COPY = {
     'image.error.timeout': 'Timed out. The computer may be offline.', 'image.error.network': 'Could not reach the computer.',
     'image.error.method_not_found': 'Update the Clipboard plugin on the computer to send images.',
     'image.error.blob_unavailable': 'The computer could not fetch the image. Try again.', 'image.error.blob_invalid': 'The image did not arrive intact. Try again.',
-    'image.error.blob_busy': 'The computer is busy. Try again shortly.', 'image.error.image_too_large': 'The image has too many pixels.',
+    'image.error.blob_busy': 'The computer is busy. Try again shortly.', 'image.error.image_too_large': 'Image resolution is too high.',
     'image.error.invalid_image': 'The image could not be read.', 'image.error.blob_dir_unavailable': 'The computer cannot store the image right now.',
     'image.error.quota_exceeded': 'Upload limit reached. Try again later.', 'image.error.blob_limit': 'Too many images in progress. Try again shortly.',
     'image.error.storage_full': 'The server is full right now. Try again later.'
   },
   tr: {
     title: 'Pano', heading: 'Pano',
-    intro: 'Bilgisayarın pano metnini okuyun veya değiştirin. Bir işlem seçene kadar hiçbir şey aktarılmaz.',
+    intro: 'Bilgisayarın panosunu okuyun veya güncelleyin.',
     textLabel: 'Metin', readAction: 'Bilgisayardan oku', copyAction: 'Kopyala', copyLabel: 'Metni bu cihazın panosuna kopyala', writeAction: 'Bilgisayara yaz',
-    limit: 'En fazla {max} UTF-8 bayt. NUL karakterleri desteklenmez.', count: '{bytes} / {max} bayt',
+    limit: '', count: '{kb} / 256 KB',
     working: 'Çalışıyor\u2026', readSuccess: 'Bilgisayarın panosundan okundu.', readCopied: 'Bilgisayarın panosundan okundu. Bu cihazın panosuna kopyalandı.',
     readCopyFailed: 'Bilgisayarın panosundan okundu. Bu cihaza kopyalama başarısız oldu \u2014 Kopyala\u2019yı kullanın.',
     copyFailed: 'Kopyalama başarısız: {detail}', writeSuccess: 'Bilgisayarın panosu güncellendi.', writeFailed: 'Yazma başarısız: {detail}',
     readFailed: 'Okuma başarısız: {detail}', noText: 'Kopyalanacak metin yok.', copied: 'Bu cihazın panosuna kopyalandı.',
-    tooLarge: 'Metin en fazla {max} UTF-8 bayt olabilir ve NUL içeremez.', bridgeUnavailable: 'Eklenti köprüsü kullanılamıyor.',
-    'error.too_large': 'Metin {max} UTF-8 bayt sınırını aşıyor.', 'error.clipboard_unavailable': 'Panoya erişilemedi.',
-    'error.clipboard_write_failed': 'Metin bu cihazın panosuna yazılamadı.', 'error.invalid_params': 'İstek parametreleri geçersiz.',
+    tooLarge: 'Metin çok uzun (en fazla 256 KB) veya desteklenmeyen karakter içeriyor.', bridgeUnavailable: "RCHub'a şu an bağlanılamıyor.",
+    'error.too_large': 'Metin çok uzun (en fazla 256 KB).', 'error.clipboard_unavailable': 'Panoya erişilemedi.',
+    'error.clipboard_write_failed': 'Metin bu cihazın panosuna yazılamadı.', 'error.invalid_params': 'Bu istek gönderilemedi.',
     'error.transfer_limit': 'Çok fazla aktarım etkin. Daha sonra tekrar deneyin.', 'error.transfer_unavailable': 'Aktarım başlatılamadı.',
     'error.method_not_found': 'İstenen işlem desteklenmiyor.', 'error.invalid_response': 'Bilgisayar beklenmeyen bir pano yanıtı döndürdü.', 'error.generic': 'İşlem tamamlanamadı.', failedDetail: 'İşlem tamamlanamadı: {detail}',
     imageHeading: 'Görsel', imageIntro: 'Bu cihazın galerisinden bir fotoğrafı veya kopyaladığınız bir görseli bilgisayarın panosuna gönderin. En fazla 25 MB; büyük görseller küçültülür.',
@@ -72,7 +72,7 @@ const COPY = {
     'image.error.timeout': 'Zaman aşımı. Bilgisayar çevrimdışı olabilir.', 'image.error.network': 'Bilgisayara ulaşılamadı.',
     'image.error.method_not_found': 'Görsel göndermek için bilgisayardaki Pano eklentisini güncelleyin.',
     'image.error.blob_unavailable': 'Bilgisayar görseli alamadı. Tekrar deneyin.', 'image.error.blob_invalid': 'Görsel eksiksiz ulaşmadı. Tekrar deneyin.',
-    'image.error.blob_busy': 'Bilgisayar meşgul. Biraz sonra tekrar deneyin.', 'image.error.image_too_large': 'Görselin piksel sayısı çok yüksek.',
+    'image.error.blob_busy': 'Bilgisayar meşgul. Biraz sonra tekrar deneyin.', 'image.error.image_too_large': 'Görselin çözünürlüğü çok yüksek.',
     'image.error.invalid_image': 'Görsel okunamadı.', 'image.error.blob_dir_unavailable': 'Bilgisayar şu anda görseli saklayamıyor.',
     'image.error.quota_exceeded': 'Yükleme sınırına ulaşıldı. Daha sonra tekrar deneyin.', 'image.error.blob_limit': 'Çok fazla görsel işleniyor. Biraz sonra tekrar deneyin.',
     'image.error.storage_full': 'Sunucu şu anda dolu. Daha sonra tekrar deneyin.'
@@ -91,7 +91,8 @@ function localize() {
   document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach(element => { element.setAttribute('aria-label', t(element.dataset.i18nAria)); });
   document.title = t('title');
-  document.getElementById('limit').textContent = t('limit', {max: n(MAX_BYTES)});
+  document.getElementById('limit').textContent = '';
+  document.getElementById('limit').hidden = true;
 }
 function rawError(error) { return error && typeof error.message === 'string' ? error.message : String(error); }
 function describe(error) {
@@ -111,7 +112,11 @@ const buttons = [read, copy, write, pick, pasteImage];
 const canCopyToDevice = Boolean(window.RCHubNative && typeof window.RCHubNative.receive === 'function');
 imageSection.hidden = !canCopyToDevice;
 const byteLength = value => new TextEncoder().encode(value).length;
-function updateCount() { count.textContent = t('count', {bytes: n(byteLength(text.value)), max: n(MAX_BYTES)}); }
+function updateCount() {
+  const bytes = byteLength(text.value);
+  if (bytes < MAX_BYTES * 0.8) { count.textContent = ''; return; }
+  count.textContent = t('count', {kb: n(Math.ceil(bytes / 1024))});
+}
 function setStatus(message, isError) { status.classList.toggle('error', Boolean(isError)); status.textContent = message; }
 function setBusy(busy) { buttons.forEach(button => { button.disabled = busy; }); text.readOnly = busy; text.setAttribute('aria-busy', String(busy)); }
 function validate(value) {

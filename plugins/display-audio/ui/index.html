@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Display &amp; Audio</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#ececef;background:#171719;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(16px,4vw,40px)}
+main{max-width:600px;margin:auto}
+h1{margin:0 0 6px;font-size:1.5rem}
+h2{margin:0 0 12px;font-size:1.05rem}
+p{color:#b6b6bf;line-height:1.45;margin:0 0 12px}
+.panel{background:#1f1f23;border:1px solid #33333b;border-radius:12px;padding:18px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;background:#1683f8;color:white;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;transition:background-color .15s ease,transform .05s ease}
+button.secondary{background:#2d2d34;color:#ececef;border:1px solid #3f3f49}
+button.secondary:hover:not(:disabled){background:#383842}
+button.active{background:#1683f8;border-color:#1683f8;color:white}
+button:hover:not(:disabled){background:#2f92ff}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #80bdff;outline-offset:2px}
+label{display:block;margin-bottom:6px;font-size:.92rem;color:#d7d7de}
+input[type=range]{width:100%;accent-color:#1683f8;min-height:32px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.device-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.device{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;background:#171719;border:1px solid #33333b}
+.device.default{border-color:#1683f8}
+.device-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.device-controls{display:flex;align-items:center;gap:8px}
+.device-controls input[type=range]{flex:1;min-width:0;min-height:28px}
+.device-controls .slider-val{min-width:72px;text-align:right;font-size:.82rem;white-space:nowrap}
+.device-controls button{min-height:32px;padding:0 10px;font-size:.82rem}
+.device-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92rem}
+.badge{font-size:.75rem;color:#80bdff;margin-left:6px}
+.hint{margin:10px 0 0;font-size:.88rem;color:#b6b6bf;min-height:1.3em}
+.error{color:#ff9e9e}
+.slider-val{font-variant-numeric:tabular-nums;color:#d7d7de;font-size:.9rem}
+.subhead{font-size:.86rem;color:#b6b6bf;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body><main>
+<h1 data-i18n="heading">Display &amp; Audio</h1>
+<p data-i18n="intro">Switch monitors, control screen power and brightness, and manage audio devices.</p>
+
+<section class="panel" aria-labelledby="display-heading">
+  <h2 id="display-heading" data-i18n="displayHeading">Display mode (Win + P)</h2>
+  <div class="grid">
+    <button type="button" class="secondary" data-mode="internal" data-i18n="modeInternal">PC screen only</button>
+    <button type="button" class="secondary" data-mode="clone" data-i18n="modeClone">Duplicate</button>
+    <button type="button" class="secondary" data-mode="extend" data-i18n="modeExtend">Extend</button>
+    <button type="button" class="secondary" data-mode="external" data-i18n="modeExternal">Second screen only</button>
+  </div>
+  <p class="hint" id="display-status"></p>
+</section>
+
+<section class="panel" aria-labelledby="screen-heading">
+  <h2 id="screen-heading" data-i18n="screenHeading">Screen power</h2>
+  <div class="buttons">
+    <button type="button" class="secondary" id="screen-off" data-i18n="screenOff">Turn screen off</button>
+    <button type="button" id="screen-wake" data-i18n="screenWake">Wake screen</button>
+  </div>
+  <p class="hint" id="screen-status"></p>
+</section>
+
+<section class="panel" aria-labelledby="brightness-heading">
+  <div class="row">
+    <h2 id="brightness-heading" style="margin:0" data-i18n="brightnessHeading">Monitor brightness</h2>
+    <button type="button" class="secondary" id="refresh-brightness" style="min-height:36px;padding:0 12px" data-i18n="refresh">Refresh</button>
+  </div>
+  <div id="brightness-list" style="margin-top:12px"></div>
+  <p class="hint" id="brightness-status"></p>
+</section>
+
+<section class="panel" aria-labelledby="audio-heading">
+  <div class="row">
+    <h2 id="audio-heading" style="margin:0" data-i18n="audioHeading">Audio devices</h2>
+    <button type="button" class="secondary" id="refresh-audio" style="min-height:36px;padding:0 12px" data-i18n="refresh">Refresh</button>
+  </div>
+
+  <p class="subhead" data-i18n="outputs">Output (playback)</p>
+  <label for="out-vol"><span data-i18n="outputVolume">Default output volume:</span> <span class="slider-val" id="out-vol-val">—</span></label>
+  <input id="out-vol" type="range" min="0" max="100" step="1" value="0" disabled>
+  <div class="buttons" style="margin-top:8px">
+    <button type="button" class="secondary" id="out-mute" disabled data-i18n="toggleMute">Toggle mute</button>
+  </div>
+  <div id="output-list" class="device-list"></div>
+
+  <p class="subhead" data-i18n="inputs">Input (microphone)</p>
+  <label for="in-vol"><span data-i18n="inputVolume">Default mic volume:</span> <span class="slider-val" id="in-vol-val">—</span></label>
+  <input id="in-vol" type="range" min="0" max="100" step="1" value="0" disabled>
+  <div class="buttons" style="margin-top:8px">
+    <button type="button" class="secondary" id="in-mute" disabled data-i18n="toggleMute">Toggle mute</button>
+  </div>
+  <div id="input-list" class="device-list"></div>
+
+  <p class="hint" id="audio-status" role="status" aria-live="polite"></p>
+</section>
+</main>
+<script>
+const locale = window.RCHub && window.RCHub.locale === 'tr' ? 'tr' : 'en';
+document.documentElement.lang = locale;
+
+const COPY = {
+  en: {
+    heading: 'Display & Audio',
+    intro: 'Switch monitors, control screen power and brightness, and manage audio devices.',
+    displayHeading: 'Display mode (Win + P)',
+    modeInternal: 'PC screen only',
+    modeClone: 'Duplicate',
+    modeExtend: 'Extend',
+    modeExternal: 'Second screen only',
+    screenHeading: 'Screen power',
+    screenOff: 'Turn screen off',
+    screenWake: 'Wake screen',
+    brightnessHeading: 'Monitor brightness',
+    audioHeading: 'Audio devices',
+    outputs: 'Output (playback)',
+    inputs: 'Input (microphone)',
+    outputVolume: 'Default output volume:',
+    inputVolume: 'Default mic volume:',
+    toggleMute: 'Toggle mute',
+    muteBtn: 'Mute',
+    unmuteBtn: 'Unmute',
+    muted: 'Muted',
+    unmuted: 'Active',
+    refresh: 'Refresh',
+    defaultBadge: 'Default',
+    use: 'Set default',
+    noBrightness: "Brightness control isn't available for your monitors.",
+    noDevices: 'No active devices.',
+    modeApplied: 'Display mode switched to {mode}.',
+    screenOffSent: 'Screen off signal sent.',
+    screenWakeSent: 'Wake signal sent.',
+    monitorsCount: '{count} active monitor(s).',
+    brightnessSet: 'Brightness set to {level}%.',
+    deviceSwitched: 'Default device updated.',
+    bridgeMissing: 'Cannot connect to RCHub right now.',
+    genericError: 'Something went wrong.'
+  },
+  tr: {
+    heading: 'Ekran ve Ses',
+    intro: 'Ekran modunu değiştirin, monitör gücü ve parlaklığını ayarlayın, ses cihazlarını yönetin.',
+    displayHeading: 'Ekran modu (Win + P)',
+    modeInternal: 'Sadece PC ekranı',
+    modeClone: 'Yinele',
+    modeExtend: 'Uzat',
+    modeExternal: 'Sadece ikinci ekran',
+    screenHeading: 'Ekran gücü',
+    screenOff: 'Ekranı kapat',
+    screenWake: 'Ekranı uyandır',
+    brightnessHeading: 'Monitör parlaklığı',
+    audioHeading: 'Ses cihazları',
+    outputs: 'Çıkış (hoparlör/kulaklık)',
+    inputs: 'Giriş (mikrofon)',
+    outputVolume: 'Varsayılan çıkış sesi:',
+    inputVolume: 'Varsayılan mikrofon sesi:',
+    toggleMute: 'Sesi aç/kapat',
+    muteBtn: 'Sessize al',
+    unmuteBtn: 'Sesi aç',
+    muted: 'Sessiz',
+    unmuted: 'Açık',
+    refresh: 'Yenile',
+    defaultBadge: 'Varsayılan',
+    use: 'Varsayılan yap',
+    noBrightness: 'Monitörleriniz için parlaklık ayarı kullanılamıyor.',
+    noDevices: 'Etkin cihaz yok.',
+    modeApplied: 'Ekran modu değiştirildi: {mode}.',
+    screenOffSent: 'Ekran kapatma sinyali gönderildi.',
+    screenWakeSent: 'Uyandırma sinyali gönderildi.',
+    monitorsCount: '{count} etkin monitör.',
+    brightnessSet: 'Parlaklık %{level} olarak ayarlandı.',
+    deviceSwitched: 'Varsayılan cihaz güncellendi.',
+    bridgeMissing: "RCHub'a şu an bağlanılamıyor.",
+    genericError: 'İşlem tamamlanamadı.'
+  }
+}[locale];
+
+for (const el of document.querySelectorAll('[data-i18n]')) {
+  const key = el.getAttribute('data-i18n');
+  if (COPY[key]) el.textContent = COPY[key];
+}
+
+function setHint(id, text, isError) {
+  const el = document.getElementById(id);
+  el.textContent = text || '';
+  el.classList.toggle('error', Boolean(isError));
+}
+
+function call(method, params) {
+  if (!window.RCHub || typeof window.RCHub.request !== 'function') {
+    const err = new Error(COPY.bridgeMissing);
+    err.localized = true;
+    return Promise.reject(err);
+  }
+  return window.RCHub.request(method, params || {});
+}
+
+function errText(err) {
+  if (err && err.localized && err.message) return err.message;
+  return COPY.genericError;
+}
+
+const MODE_LABELS = {
+  internal: COPY.modeInternal,
+  clone: COPY.modeClone,
+  extend: COPY.modeExtend,
+  external: COPY.modeExternal
+};
+
+for (const btn of document.querySelectorAll('[data-mode]')) {
+  btn.addEventListener('click', async () => {
+    const mode = btn.getAttribute('data-mode');
+    try {
+      const res = await call('display.mode.set', { mode });
+      const label = MODE_LABELS[res.mode] || res.mode;
+      setHint('display-status', COPY.modeApplied.replace('{mode}', label), false);
+      setTimeout(loadDisplayStatus, 600);
+    } catch (err) {
+      setHint('display-status', errText(err), true);
+    }
+  });
+}
+
+async function loadDisplayStatus() {
+  try {
+    const res = await call('display.mode.status', {});
+    setHint('display-status', COPY.monitorsCount.replace('{count}', String(res.count)), false);
+  } catch (err) {
+    setHint('display-status', errText(err), true);
+  }
+}
+
+document.getElementById('screen-off').addEventListener('click', async () => {
+  try {
+    await call('screen.power', { action: 'off' });
+    setHint('screen-status', COPY.screenOffSent, false);
+  } catch (err) {
+    setHint('screen-status', errText(err), true);
+  }
+});
+
+document.getElementById('screen-wake').addEventListener('click', async () => {
+  try {
+    await call('screen.power', { action: 'wake' });
+    setHint('screen-status', COPY.screenWakeSent, false);
+  } catch (err) {
+    setHint('screen-status', errText(err), true);
+  }
+});
+
+async function loadBrightness() {
+  const list = document.getElementById('brightness-list');
+  list.textContent = '';
+  try {
+    const res = await call('brightness.get', {});
+    if (!res.supported || !res.monitors || res.monitors.length === 0) {
+      setHint('brightness-status', COPY.noBrightness, false);
+      return;
+    }
+    setHint('brightness-status', '', false);
+    for (const mon of res.monitors) {
+      const wrap = document.createElement('div');
+      wrap.style.marginBottom = '10px';
+      const label = document.createElement('label');
+      const valSpan = document.createElement('span');
+      valSpan.className = 'slider-val';
+      valSpan.textContent = mon.brightness + '%';
+      label.textContent = mon.name + ' ';
+      label.appendChild(valSpan);
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.min = '0';
+      input.max = '100';
+      input.value = String(mon.brightness);
+      input.addEventListener('input', () => { valSpan.textContent = input.value + '%'; });
+      input.addEventListener('change', async () => {
+        const level = Number(input.value);
+        try {
+          await call('brightness.set', { level, monitorId: mon.id });
+          setHint('brightness-status', COPY.brightnessSet.replace('{level}', String(level)), false);
+        } catch (err) {
+          setHint('brightness-status', errText(err), true);
+        }
+      });
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      list.appendChild(wrap);
+    }
+  } catch (err) {
+    setHint('brightness-status', errText(err), true);
+  }
+}
+
+document.getElementById('refresh-brightness').addEventListener('click', loadBrightness);
+
+function renderDevices(containerId, devices, flow) {
+  const container = document.getElementById(containerId);
+  container.textContent = '';
+  if (!devices || devices.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'hint';
+    empty.textContent = COPY.noDevices;
+    container.appendChild(empty);
+    return;
+  }
+  for (const dev of devices) {
+    const row = document.createElement('div');
+    row.className = 'device' + (dev.isDefault ? ' default' : '');
+    const head = document.createElement('div');
+    head.className = 'device-head';
+    const name = document.createElement('span');
+    name.className = 'device-name';
+    name.textContent = dev.name;
+    if (dev.isDefault) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = COPY.defaultBadge;
+      name.appendChild(badge);
+    }
+    head.appendChild(name);
+    if (!dev.isDefault) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'secondary';
+      btn.style.minHeight = '34px';
+      btn.style.padding = '0 10px';
+      btn.textContent = COPY.use;
+      btn.addEventListener('click', async () => {
+        try {
+          await call('audio.device.set_default', { deviceId: dev.id, flow });
+          setHint('audio-status', COPY.deviceSwitched, false);
+          loadAudio();
+        } catch (err) {
+          setHint('audio-status', errText(err), true);
+        }
+      });
+      head.appendChild(btn);
+    }
+    row.appendChild(head);
+
+    if (dev.level != null) {
+      const controls = document.createElement('div');
+      controls.className = 'device-controls';
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '100';
+      slider.value = String(dev.level);
+      slider.setAttribute('aria-label', dev.name);
+      const val = document.createElement('span');
+      val.className = 'slider-val';
+      const updateVal = (info) => {
+        slider.value = String(info.level);
+        val.textContent = info.level + '% · ' + (info.muted ? COPY.muted : COPY.unmuted);
+        if (dev.isDefault) bindFlowControls(flow === 'output' ? 'out' : 'in', flow, info);
+      };
+      val.textContent = dev.level + '% · ' + (dev.muted ? COPY.muted : COPY.unmuted);
+      slider.addEventListener('input', () => { val.textContent = slider.value + '%'; });
+      slider.addEventListener('change', async () => {
+        try {
+          const res = await call('audio.volume.set', { flow, deviceId: dev.id, level: Number(slider.value) });
+          updateVal(res);
+        } catch (err) {
+          setHint('audio-status', errText(err), true);
+        }
+      });
+      const muteBtn = document.createElement('button');
+      muteBtn.type = 'button';
+      muteBtn.className = 'secondary';
+      muteBtn.textContent = dev.muted ? COPY.unmuteBtn : COPY.muteBtn;
+      muteBtn.addEventListener('click', async () => {
+        try {
+          const res = await call('audio.mute.set', { flow, deviceId: dev.id });
+          muteBtn.textContent = res.muted ? COPY.unmuteBtn : COPY.muteBtn;
+          updateVal(res);
+        } catch (err) {
+          setHint('audio-status', errText(err), true);
+        }
+      });
+      controls.appendChild(slider);
+      controls.appendChild(val);
+      controls.appendChild(muteBtn);
+      row.appendChild(controls);
+    }
+
+    container.appendChild(row);
+  }
+}
+
+function bindFlowControls(prefix, flow, info) {
+  const slider = document.getElementById(prefix + '-vol');
+  const val = document.getElementById(prefix + '-vol-val');
+  const muteBtn = document.getElementById(prefix + '-mute');
+  if (!info || info.level == null) {
+    slider.disabled = true;
+    muteBtn.disabled = true;
+    val.textContent = '—';
+    return;
+  }
+  slider.disabled = false;
+  muteBtn.disabled = false;
+  slider.value = String(info.level);
+  val.textContent = info.level + '% · ' + (info.muted ? COPY.muted : COPY.unmuted);
+}
+
+async function loadAudio() {
+  try {
+    const res = await call('audio.devices.list', {});
+    renderDevices('output-list', res.outputs, 'output');
+    renderDevices('input-list', res.inputs, 'input');
+    const defOut = (res.outputs || []).find(d => d.isDefault);
+    const defIn = (res.inputs || []).find(d => d.isDefault);
+    bindFlowControls('out', 'output', defOut);
+    bindFlowControls('in', 'input', defIn);
+    setHint('audio-status', '', false);
+  } catch (err) {
+    setHint('audio-status', errText(err), true);
+  }
+}
+
+for (const [prefix, flow] of [['out', 'output'], ['in', 'input']]) {
+  const slider = document.getElementById(prefix + '-vol');
+  const val = document.getElementById(prefix + '-vol-val');
+  const muteBtn = document.getElementById(prefix + '-mute');
+  slider.addEventListener('input', () => { val.textContent = slider.value + '%'; });
+  slider.addEventListener('change', async () => {
+    try {
+      const res = await call('audio.volume.set', { flow, level: Number(slider.value) });
+      bindFlowControls(prefix, flow, res);
+    } catch (err) {
+      setHint('audio-status', errText(err), true);
+    }
+  });
+  muteBtn.addEventListener('click', async () => {
+    try {
+      const res = await call('audio.mute.set', { flow });
+      bindFlowControls(prefix, flow, res);
+    } catch (err) {
+      setHint('audio-status', errText(err), true);
+    }
+  });
+}
+
+document.getElementById('refresh-audio').addEventListener('click', loadAudio);
+
+loadDisplayStatus();
+loadBrightness();
+loadAudio();
+</script>
+</body>
+</html>
